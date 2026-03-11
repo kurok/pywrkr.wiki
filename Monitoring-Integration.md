@@ -1,0 +1,110 @@
+# Monitoring Integration
+
+pywrkr can send benchmark results directly to your monitoring system. This way you can track performance over time, set up alerts, and see results alongside your other metrics.
+
+## OpenTelemetry
+
+OpenTelemetry (OTel) is a standard for sending metrics to monitoring tools like Grafana, Datadog, New Relic, and many others.
+
+### Setup
+
+```bash
+# Install pywrkr with OpenTelemetry support
+pip install pywrkr[otel]
+```
+
+### Usage
+
+```bash
+pywrkr http://localhost:8080/ \
+    --otel-endpoint http://localhost:4318 \
+    -c 100 -d 30
+```
+
+Point `--otel-endpoint` at your OpenTelemetry collector. The default OTLP/HTTP port is 4318.
+
+### What gets exported
+
+These metrics are sent:
+
+| Metric name | What it measures |
+|-------------|-----------------|
+| `pywrkr.requests.total` | Total number of requests |
+| `pywrkr.errors.total` | Total number of errors |
+| `pywrkr.requests_per_sec` | Requests per second |
+| `pywrkr.latency.p50` | Median latency (ms) |
+| `pywrkr.latency.p95` | 95th percentile latency (ms) |
+| `pywrkr.latency.p99` | 99th percentile latency (ms) |
+| `pywrkr.latency.mean` | Average latency (ms) |
+| `pywrkr.latency.max` | Maximum latency (ms) |
+| `pywrkr.transfer_bytes_per_sec` | Data transfer rate |
+| `pywrkr.duration_sec` | Test duration |
+
+## Prometheus
+
+pywrkr can push metrics to a Prometheus Pushgateway. No extra dependencies needed — it uses Python's built-in HTTP library.
+
+### Usage
+
+```bash
+pywrkr http://localhost:8080/ \
+    --prom-remote-write http://pushgateway:9091 \
+    -c 100 -d 30
+```
+
+Metrics are pushed to `{endpoint}/metrics/job/pywrkr`.
+
+### Prometheus metric names
+
+Same data as OTel, but with Prometheus naming:
+- `pywrkr_requests_total`
+- `pywrkr_errors_total`
+- `pywrkr_requests_per_sec`
+- `pywrkr_latency_p50_ms`
+- `pywrkr_latency_p95_ms`
+- etc.
+
+## Tags (labels)
+
+Add metadata to your metrics so you can filter and group them:
+
+```bash
+pywrkr http://localhost:8080/ \
+    --otel-endpoint http://localhost:4318 \
+    --tag environment=staging \
+    --tag build=v2.1.0 \
+    --tag region=us-east-1 \
+    --tag test_name=api_stress \
+    -c 100 -d 30
+```
+
+Tags are attached to all exported metrics. They also appear in JSON output.
+
+### Useful tags
+
+| Tag | Example | Why |
+|-----|---------|-----|
+| `environment` | staging, production | Compare environments |
+| `build` | v2.1.0, git-abc123 | Track performance across releases |
+| `region` | us-east-1, eu-west-1 | Compare latency by location |
+| `test_name` | api_stress, homepage_load | Identify which test ran |
+| `service` | api, web, auth | Track per-service performance |
+
+### Automatic build tag
+
+```bash
+# Use git commit hash as build tag
+pywrkr http://localhost:8080/ \
+    --otel-endpoint http://localhost:4318 \
+    --tag build=$(git rev-parse --short HEAD) \
+    -c 100 -d 30
+```
+
+## Example: Grafana dashboard
+
+If you're sending to Prometheus/Grafana, you can create a dashboard showing:
+- p95 latency trend over time (are deployments making things faster or slower?)
+- Error rate per build version
+- Requests per second comparison across environments
+
+The tag system makes it easy to filter: "show me p95 latency for `environment=staging` grouped by `build`."

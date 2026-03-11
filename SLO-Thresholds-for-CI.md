@@ -1,0 +1,140 @@
+# SLO Thresholds for CI/CD
+
+pywrkr can automatically check if your server meets performance goals. If any check fails, it exits with code 2 — perfect for CI/CD pipelines.
+
+## What's an SLO?
+
+SLO stands for "Service Level Objective." It's a fancy way of saying "our server should be this fast." For example:
+- "95% of requests should be under 300ms"
+- "Error rate should be below 1%"
+- "We should handle at least 100 requests per second"
+
+## Basic usage
+
+```bash
+# Fail if p95 latency is above 300 milliseconds
+pywrkr http://localhost:8080/ --threshold "p95 < 300ms" -c 100 -d 30
+```
+
+If the test passes:
+```
+  p95 < 300ms         Actual: 245.00ms       PASS
+  Result: ALL THRESHOLDS PASSED
+```
+Exit code: **0** (success)
+
+If the test fails:
+```
+  p95 < 300ms         Actual: 450.00ms       FAIL
+  Result: THRESHOLD BREACH - 1 of 1 failed
+```
+Exit code: **2** (failure)
+
+## Multiple thresholds
+
+Check several things at once:
+
+```bash
+pywrkr http://localhost:8080/ \
+    --threshold "p95 < 300ms" \
+    --threshold "p99 < 1s" \
+    --threshold "error_rate < 1%" \
+    --threshold "rps > 100" \
+    -c 100 -d 30
+```
+
+You can also use the short form `--th`:
+
+```bash
+pywrkr http://localhost:8080/ \
+    --th "p95 < 300ms" \
+    --th "error_rate < 0.5%" \
+    -c 100 -d 30
+```
+
+## What can you check?
+
+| Metric | What it measures | Example |
+|--------|-----------------|---------|
+| `p50` | Median latency | `p50 < 100ms` |
+| `p75` | 75th percentile latency | `p75 < 200ms` |
+| `p90` | 90th percentile latency | `p90 < 250ms` |
+| `p95` | 95th percentile latency | `p95 < 300ms` |
+| `p99` | 99th percentile latency | `p99 < 1s` |
+| `avg_latency` | Average latency | `avg_latency < 200ms` |
+| `max_latency` | Worst latency | `max_latency < 5s` |
+| `min_latency` | Best latency | `min_latency < 50ms` |
+| `error_rate` | Percentage of failed requests | `error_rate < 1%` |
+| `rps` | Requests per second | `rps > 500` |
+
+## Time units
+
+- `ms` — milliseconds (1s = 1000ms)
+- `s` — seconds
+- `us` — microseconds (1ms = 1000us)
+- No unit = seconds
+
+```bash
+--threshold "p95 < 300ms"    # 300 milliseconds
+--threshold "p95 < 0.3s"     # same thing, in seconds
+--threshold "p95 < 0.3"      # same thing, no unit means seconds
+```
+
+## Operators
+
+- `<` less than
+- `>` greater than
+- `<=` less than or equal
+- `>=` greater than or equal
+
+## Use in CI/CD
+
+### GitHub Actions
+
+```yaml
+- name: Performance test
+  run: |
+    pip install pywrkr
+    pywrkr http://localhost:8080/api \
+        --th "p95 < 500ms" \
+        --th "error_rate < 0.1%" \
+        -c 50 -d 60
+```
+
+If any threshold is breached, the step fails and your pipeline stops.
+
+### Generic CI script
+
+```bash
+#!/bin/bash
+pywrkr http://staging.example.com/api \
+    --th "p95 < 300ms" \
+    --th "p99 < 1s" \
+    --th "error_rate < 0.5%" \
+    --th "rps > 200" \
+    -c 100 -d 60 \
+    --json perf-results.json
+
+if [ $? -eq 2 ]; then
+    echo "Performance regression detected!"
+    exit 1
+fi
+```
+
+### Save evidence
+
+Always save JSON results so you can investigate failures later:
+
+```bash
+pywrkr http://localhost:8080/ \
+    --th "p95 < 300ms" \
+    -c 100 -d 30 \
+    --json results.json
+```
+
+## Tips
+
+- **Test on a consistent environment** — noisy neighbors cause flaky results
+- **Run longer tests** (60+ seconds) for more stable numbers
+- **Start with loose thresholds** and tighten them over time
+- **p95 is usually the best metric** — p99 can be noisy, and averages hide outliers
