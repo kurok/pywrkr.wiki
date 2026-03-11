@@ -17,6 +17,7 @@ You send a bunch of requests to your server, and pywrkr tells you:
 | [Testing Multiple URLs](Testing-Multiple-URLs) | Test many endpoints at once from a file |
 | [Simulating Real Users](Simulating-Real-Users) | Make your test look like real people browsing |
 | [Rate Limiting](Rate-Limiting) | Control exactly how many requests per second to send |
+| [Traffic Profiles](Traffic-Profiles) | Shape traffic with sine waves, spikes, CSV replay, and more |
 | [Finding Server Limits](Finding-Server-Limits) | Automatically discover your server's maximum capacity |
 | [SLO Thresholds for CI](SLO-Thresholds-for-CI) | Use in CI/CD pipelines with pass/fail checks |
 | [Distributed Testing](Distributed-Testing) | Run tests from multiple machines at once |

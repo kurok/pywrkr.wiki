@@ -68,6 +68,23 @@ Rate-limited results include extra info:
 
 If **Actual RPS is much lower** than Target RPS, your server can't keep up at that rate.
 
+## Traffic profiles — beyond linear ramps
+
+Need more than a linear ramp? The `--traffic-profile` option lets you shape traffic as sine waves, periodic spikes, business-hour curves, or replay real traffic from a CSV file.
+
+```bash
+# Sine wave oscillating up to 500 req/s
+pywrkr http://localhost:8080/ --rate 500 -d 120 --traffic-profile sine
+
+# Periodic traffic spikes
+pywrkr http://localhost:8080/ --rate 200 -d 60 --traffic-profile "spike:interval=10,multiplier=5"
+
+# Replay production traffic from a CSV
+pywrkr http://localhost:8080/ --rate 1000 -d 300 --traffic-profile "csv:traffic.csv"
+```
+
+See the full **[Traffic Profiles](Traffic-Profiles)** page for all shapes and options.
+
 ## Quick comparison
 
 | Mode | Command | Use case |
@@ -75,3 +92,4 @@ If **Actual RPS is much lower** than Target RPS, your server can't keep up at th
 | Max speed | `pywrkr url -c 100 -d 30` | "How fast can my server go?" |
 | Fixed rate | `pywrkr url --rate 500 -d 30` | "How does my server perform at 500 req/s?" |
 | Rate ramp | `pywrkr url --rate 100 --rate-ramp 1000 -d 60` | "At what rate does my server break?" |
+| Traffic profile | `pywrkr url --rate 500 -d 120 --traffic-profile sine` | "How does my server handle realistic traffic patterns?" |

@@ -43,6 +43,7 @@ Complete reference of every pywrkr command-line option.
 |------|-----------|-------------|
 | | `--rate` | Target requests per second |
 | | `--rate-ramp` | End rate for linear ramp (start from `--rate`, end at this value) |
+| | `--traffic-profile` | Traffic shaping profile: `sine`, `step`, `sawtooth`, `square`, `spike`, `business-hours`, or `csv:file.csv`. See [Traffic Profiles](Traffic-Profiles). Requires `--rate`. |
 
 ## Autofind options
 
