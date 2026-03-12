@@ -70,19 +70,23 @@ pywrkr http://localhost:8080/ -c 50 -d 30 -e results.csv
 
 The CSV contains the percentile table — easy to graph in any spreadsheet tool.
 
-## HTML
+## HTML table
 
-Generates a simple HTML page with the results. Nice for sharing or quick reports.
-
-```bash
-pywrkr http://localhost:8080/ -c 50 -d 30 -w
-```
-
-This prints the results as an HTML table to the terminal. You can redirect it to a file:
+Generates a simple HTML table with the results, printed to the terminal. You can redirect it to a file:
 
 ```bash
 pywrkr http://localhost:8080/ -c 50 -d 30 -w > report.html
 ```
+
+## Interactive HTML report
+
+Generate a Gatling-style interactive HTML report with charts and detailed breakdowns:
+
+```bash
+pywrkr http://localhost:8080/ -c 50 -d 30 --html-report report.html
+```
+
+Open `report.html` in a browser to explore latency distributions, throughput timelines, and percentile charts.
 
 ## Combine formats
 

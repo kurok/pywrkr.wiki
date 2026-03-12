@@ -29,7 +29,7 @@ A single machine can typically push 5,000-50,000 requests per second depending o
 On your main machine:
 
 ```bash
-pywrkr http://target-server:8080/ master --expect-workers 3 -c 100 -d 30
+pywrkr http://target-server:8080/ --master --expect-workers 3 -c 100 -d 30
 ```
 
 This means:
@@ -40,7 +40,7 @@ This means:
 The master will print something like:
 
 ```
-Master listening on 0.0.0.0:9999
+Master listening on 0.0.0.0:9220
 Waiting for 3 workers to connect...
 ```
 
@@ -49,7 +49,7 @@ Waiting for 3 workers to connect...
 On each worker machine, run:
 
 ```bash
-pywrkr worker --master master-ip:9999
+pywrkr --worker master-ip:9220
 ```
 
 Replace `master-ip` with the IP address or hostname of your master machine.
@@ -74,14 +74,14 @@ All 3 workers connected. Starting benchmark...
 
 ## Change the master port
 
-By default, the master listens on port 9999. Change it:
+By default, the master listens on port 9220. Change it:
 
 ```bash
 # Master on custom port
-pywrkr http://target:8080/ master --expect-workers 2 --port 5555 -c 50 -d 30
+pywrkr http://target:8080/ --master --expect-workers 2 --port 5555 -c 50 -d 30
 
 # Workers connect to custom port
-pywrkr worker --master master-ip:5555
+pywrkr --worker master-ip:5555
 ```
 
 ## Tips
@@ -90,4 +90,4 @@ pywrkr worker --master master-ip:5555
 - **Workers need network access to the target server** — the master just coordinates, it doesn't proxy traffic
 - **Start the master first**, then start workers — workers will try to connect immediately
 - **Use the same pywrkr version** on all machines
-- **Firewalls**: make sure the master's port (default 9999) is open for incoming connections from workers
+- **Firewalls**: make sure the master's port (default 9220) is open for incoming connections from workers

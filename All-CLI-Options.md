@@ -65,6 +65,8 @@ Complete reference of every pywrkr command-line option.
 | `-e` | `--csv` | Save CSV percentile table to file |
 | `-w` | `--html` | Print results as HTML table |
 | | `--json` | Save JSON results to file |
+| | `--html-report` | Generate interactive Gatling-style HTML report to file |
+| | `--live` | Show live TUI dashboard during benchmark (requires `pywrkr[tui]`) |
 | | `--latency-breakdown` | Show per-phase latency (DNS, connect, TLS, TTFB, transfer) |
 
 ## Threshold options
@@ -98,23 +100,25 @@ Complete reference of every pywrkr command-line option.
 ### Master
 
 ```bash
-pywrkr <url> master --expect-workers N [--port PORT]
+pywrkr <url> --master --expect-workers N [--bind HOST] [--port PORT]
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `--master` | — | Enable master mode |
 | `--expect-workers` | (required) | Number of workers to wait for |
-| `--port` | 9999 | Port to listen on |
+| `--bind` | 0.0.0.0 | Address to bind to |
+| `--port` | 9220 | Port to listen on |
 
 ### Worker
 
 ```bash
-pywrkr worker --master HOST:PORT
+pywrkr --worker HOST:PORT
 ```
 
 | Flag | Description |
 |------|-------------|
-| `--master` | Master address as `host:port` |
+| `--worker` | Connect to master at `HOST:PORT` |
 
 ## Exit codes
 
