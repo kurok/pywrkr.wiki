@@ -18,6 +18,7 @@ The file looks like this:
 
 ```json
 {
+  "schema_version": 1,
   "duration_sec": 30.05,
   "connections": 50,
   "total_requests": 15230,
@@ -37,10 +38,13 @@ The file looks like this:
     "p75": 0.12,
     "p90": 0.16,
     "p95": 0.2,
-    "p99": 0.35
+    "p99": 0.35,
+    "p99.9": 0.41
   }
 }
 ```
+
+The real file has more fields: `status_codes`, `error_types`, `http_versions`, `rps_timeline`, the run's `config`, and — depending on the mode — `step_stats` (scenarios), `thresholds`, `websocket`, or `extract_failures` / `template_errors`. `schema_version` changes only when the format does.
 
 All latency values are in **seconds** in JSON output.
 
@@ -55,10 +59,11 @@ pywrkr http://localhost:8080/ -c 50 -d 30 --json before.json
 # After your code change
 pywrkr http://localhost:8080/ -c 50 -d 30 --json after.json
 
-# Quick comparison with jq
-echo "Before p95: $(jq .percentiles.p95 before.json)"
-echo "After p95:  $(jq .percentiles.p95 after.json)"
+# Side-by-side comparison, failing if p95 got more than 10% worse
+pywrkr compare before.json after.json --fail-on "p95 > +10%"
 ```
+
+See [Regression Testing](Regression-Testing) for baselines and CI gates.
 
 ## CSV
 

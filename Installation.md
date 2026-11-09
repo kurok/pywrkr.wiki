@@ -19,26 +19,23 @@ That's it! Now you can run `pywrkr` from your terminal.
 
 pywrkr has some extra features you can install if you need them:
 
-### Live dashboard (pretty real-time display)
+| Extra | Install | Adds |
+|-------|---------|------|
+| `tui` | `pip install "pywrkr[tui]"` | Live dashboard during a run (`--live`) |
+| `otel` | `pip install "pywrkr[otel]"` | OpenTelemetry export (`--otel-endpoint`) |
+| `http2` | `pip install "pywrkr[http2]"` | HTTP/2 backend (`--http2`) |
+| `pytest` | `pip install "pywrkr[pytest]"` | The pytest plugin's dependency (the plugin itself is always registered) |
+| `all` | `pip install "pywrkr[all]"` | All of the above |
+
+Prometheus Pushgateway export (`--prom-remote-write`) needs no extra.
+
+## Container image
+
+The image is published to GitHub Container Registry and Docker Hub:
 
 ```bash
-pip install pywrkr[tui]
-```
-
-This gives you a nice live updating table while your test runs, showing requests per second, errors, and progress in real time.
-
-### Monitoring export (OpenTelemetry)
-
-```bash
-pip install pywrkr[otel]
-```
-
-This lets you send your test results to monitoring tools like Grafana, Jaeger, or any OpenTelemetry-compatible system.
-
-### Install everything
-
-```bash
-pip install pywrkr[all]
+docker run --rm ghcr.io/kurok/pywrkr:latest https://example.com -c 10 -d 5
+docker run --rm docker.io/ryabikov/pywrkr:latest https://example.com -c 10 -d 5
 ```
 
 ## Verify it works
@@ -51,8 +48,16 @@ pywrkr --help
 
 You should see a list of all available options. If you see this, you're ready to go!
 
+To print the installed version:
+
+```bash
+python3 -c "import pywrkr; print(pywrkr.__version__)"
+```
+
 ## Troubleshooting
 
 **"command not found: pywrkr"** — Try `python3 -m pywrkr` instead, or make sure your Python scripts directory is in your PATH.
 
 **"No module named pywrkr"** — You might have multiple Python versions. Try `pip3 install pywrkr` instead of `pip`.
+
+**`--http2` says the backend is missing** — install the extra: `pip install "pywrkr[http2]"`.

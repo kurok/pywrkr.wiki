@@ -79,6 +79,14 @@ pywrkr http://localhost:8080/ \
     --think-jitter 0.5
 ```
 
+## Each user has its own cookies
+
+Every virtual user keeps its own cookie jar, so if your site sets a session cookie at login, each user carries its own session — 100 users look like 100 different visitors. Cookies you pass with `-C` are sent as well. To ignore `Set-Cookie` entirely (useful when testing a cache or CDN), add `--no-session-cookies`.
+
+## Multi-step journeys
+
+A single URL is rarely a real journey. To make each user log in, browse and check out — with their own test data — use a [scenario](Scenarios-and-Test-Data).
+
 ## Reading the results
 
 User simulation results include extra info:

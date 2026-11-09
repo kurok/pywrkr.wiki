@@ -21,7 +21,7 @@ pywrkr http://localhost:8080/ \
     -c 100 -d 30
 ```
 
-Point `--otel-endpoint` at your OpenTelemetry collector. The default OTLP/HTTP port is 4318.
+Point `--otel-endpoint` at your OpenTelemetry collector. The default OTLP/HTTP port is 4318. You can give the base URL (`/v1/metrics` is added when the URL has no path) or the full metrics endpoint.
 
 ### What gets exported
 
@@ -63,6 +63,28 @@ Same data as OTel, but with Prometheus naming:
 - `pywrkr_latency_p50_ms`
 - `pywrkr_latency_p95_ms`
 - etc.
+
+## Live streaming during the run
+
+By default metrics are sent **once, at the end**. For long runs (a 30-minute soak, an autofind ramp) add `--export-interval` to send a snapshot every N seconds:
+
+```bash
+pywrkr https://api.example.com/ \
+    --otel-endpoint http://collector:4318 --export-interval 10 \
+    --tag test=soak --rate 500 -d 1800
+```
+
+- Counters (`pywrkr_requests_total`, `pywrkr_errors_total`) stay cumulative, so `rate()` works as usual.
+- Percentiles cover only the last interval, so an old spike doesn't distort the current p95.
+- Snapshots are labelled `export="interval"`; the closing one `export="final"`. A run stopped with Ctrl-C still sends its final snapshot.
+- Works in [distributed mode](Distributed-Testing): the master sends the cluster-wide view.
+
+Useful PromQL:
+
+| Panel | Query |
+|-------|-------|
+| Throughput | `rate(pywrkr_requests_total[1m])` |
+| Error rate | `rate(pywrkr_errors_total[1m]) / rate(pywrkr_requests_total[1m])` |
 
 ## Tags (labels)
 

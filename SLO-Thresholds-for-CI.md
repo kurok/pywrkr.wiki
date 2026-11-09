@@ -67,6 +67,21 @@ pywrkr http://localhost:8080/ \
 | `error_rate` | Percentage of failed requests | `error_rate < 1%` |
 | `rps` | Requests per second | `rps > 500` |
 
+## Per-step thresholds
+
+In a [scenario](Scenarios-and-Test-Data), the overall p95 mixes fast and slow steps. Check one step on its own:
+
+```bash
+pywrkr --scenario checkout.json -u 50 -d 60 http://localhost:8080 \
+    --threshold "step:login p95 < 200ms" \
+    --threshold "step:payment error_rate < 0.5%" \
+    --threshold "p95 < 1s"
+```
+
+## No data = fail
+
+If a metric was never measured (for example, every request failed before getting a response), the threshold **fails** and shows `not measured`. A check that passes because there was nothing to check would hide a broken test.
+
 ## Time units
 
 - `ms` — milliseconds (1s = 1000ms)
@@ -90,6 +105,20 @@ pywrkr http://localhost:8080/ \
 ## Use in CI/CD
 
 ### GitHub Actions
+
+The simplest way is the pywrkr Action, which also writes a job summary and a PR comment:
+
+```yaml
+- uses: kurok/pywrkr@v2.0.0
+  with:
+    url: http://localhost:8080/api
+    args: -c 50 -d 60
+    thresholds: |
+      p95 < 500ms
+      error_rate < 0.1%
+```
+
+Or call the CLI directly:
 
 ```yaml
 - name: Performance test
@@ -131,6 +160,10 @@ pywrkr http://localhost:8080/ \
     -c 100 -d 30 \
     --json results.json
 ```
+
+## Relative checks
+
+To fail on "slower than last time" instead of a fixed number, use `--baseline` and `--fail-on` (exit code 3). See [Regression Testing](Regression-Testing).
 
 ## Tips
 
