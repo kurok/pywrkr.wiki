@@ -56,7 +56,7 @@ If the baseline was recorded with a different load (users, connections, duration
 pywrkr is also a GitHub Action. It runs the test, checks thresholds and/or a baseline, writes the job summary, and keeps **one** PR comment up to date instead of adding a new one per push.
 
 ```yaml
-- uses: kurok/pywrkr@v2.0.0
+- uses: kurok/pywrkr@v2
   with:
     url: http://localhost:8080/
     args: -c 50 -d 30

@@ -109,7 +109,7 @@ If a metric was never measured (for example, every request failed before getting
 The simplest way is the pywrkr Action, which also writes a job summary and a PR comment:
 
 ```yaml
-- uses: kurok/pywrkr@v2.0.0
+- uses: kurok/pywrkr@v2
   with:
     url: http://localhost:8080/api
     args: -c 50 -d 60
