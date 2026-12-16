@@ -19,10 +19,13 @@ The file looks like this:
 ```json
 {
   "schema_version": 1,
+  "pywrkr_version": "4.0.0",
+  "started_at": "2026-12-16T10:15:02+00:00",
   "duration_sec": 30.05,
   "connections": 50,
   "total_requests": 15230,
   "total_errors": 0,
+  "successful_requests": 15230,
   "requests_per_sec": 506.82,
   "transfer_per_sec_bytes": 1200000.0,
   "total_bytes": 36060000,
@@ -44,9 +47,11 @@ The file looks like this:
 }
 ```
 
-The real file has more fields: `status_codes`, `error_types`, `http_versions`, `rps_timeline`, the run's `config`, and — depending on the mode — `step_stats` (scenarios), `thresholds`, `websocket`, or `extract_failures` / `template_errors`. `schema_version` changes only when the format does.
+The real file has more fields: `status_codes`, `error_types`, `http_versions`, `rps_per_second` (completed requests in each second), `crashed_workers`, `export_errors`, `interrupted`, the run's `config`, and — depending on the mode — `step_stats` (scenarios), `thresholds`, `websocket`, or `extract_failures` / `template_errors`. `schema_version` changes only when the format does.
 
-All latency values are in **seconds** in JSON output.
+All latency values are in **seconds** in JSON output. `p99.9` is there only for runs with at least 1,000 latency samples, and `p99.99` only with at least 10,000.
+
+**Secrets in URLs.** Reports hide the values of query parameters and any `user:password@`, so `?token=abc` is saved as `?token=<redacted>`. A secret in the path itself (`/key/SECRET`) is **not** hidden.
 
 ### Compare test runs with JSON
 
@@ -83,15 +88,15 @@ Generates a simple HTML table with the results, printed to the terminal. You can
 pywrkr http://localhost:8080/ -c 50 -d 30 -w > report.html
 ```
 
-## Interactive HTML report
+## HTML report with charts
 
-Generate a Gatling-style interactive HTML report with charts and detailed breakdowns:
+Generate an HTML report with charts and detailed breakdowns:
 
 ```bash
 pywrkr http://localhost:8080/ -c 50 -d 30 --html-report report.html
 ```
 
-Open `report.html` in a browser to explore latency distributions, throughput timelines, and percentile charts.
+Open `report.html` in a browser to see latency distributions, throughput timelines and percentile charts. Hover over a bar or point for its value. The report is one file with no external scripts, so it also opens offline or from a CI artifact.
 
 ## Combine formats
 
@@ -104,4 +109,4 @@ pywrkr http://localhost:8080/ -c 50 -d 30 \
     -e results.csv
 ```
 
-Results always print to the terminal. The flags just add extra output files.
+Results always print to the terminal. The flags just add extra output files. The directory for a file must exist, or pywrkr refuses to start (exit code 64).

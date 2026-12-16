@@ -79,7 +79,15 @@ pywrkr --worker 127.0.0.1:9220    # in two other terminals
 
 If fewer workers report than `--expect-workers` asked for, the run carried less load than you specified, so the master **exits 1**. Add `--allow-partial` to accept such a run. Either way the report carries `workers_reported` and `workers_expected` tags.
 
-A worker exits `0` only when its results reached the master; any give-up (master unreachable, authentication refused, no config, missing HTTP/2 backend) exits `1`, and Ctrl-C exits `130`. That makes workers safe to run under systemd, Kubernetes Jobs or CI agents.
+A worker exits `0` only when its results reached the master; any give-up (master unreachable or lost during the run, authentication refused, no config, missing HTTP/2 backend) exits `1`, and an interrupted run exits `130`. That makes workers safe to run under systemd, Kubernetes Jobs or CI agents.
+
+If a connection or virtual user crashes on any worker, the master also exits `1`.
+
+## Stopping a run early
+
+- **Ctrl-C on the master** stops all workers. They send what they measured, and the master waits up to 10 seconds for them, prints the combined report marked `interrupted`, and exits `130`. A second Ctrl-C quits at once without a report.
+- **Ctrl-C on one worker** stops only that worker. The others finish; the master then reports the run as `interrupted` and exits `130`.
+- **If the master dies**, the workers notice the closed connection, stop their load and exit `1`.
 
 ## Change the master port
 
@@ -91,9 +99,9 @@ pywrkr --worker master-ip:5555
 ## Tips
 
 - **Workers need network access to the target** — the master only coordinates, it doesn't proxy traffic
-- **Use the same pywrkr version** on all machines
+- **Use the same pywrkr version** on all machines. When upgrading, upgrade the workers first: an old worker does not understand the master's stop message
 - **`--http2` runs need `pywrkr[http2]` on every worker**; a worker without it refuses the run
-- **Live metrics:** `--export-interval` works in distributed mode too; the master streams cluster-wide snapshots (see [Monitoring Integration](Monitoring-Integration))
+- **Live metrics:** `--export-interval` works in distributed mode too; the master sends the cluster-wide numbers and the workers send nothing (see [Monitoring Integration](Monitoring-Integration))
 - **Firewalls**: open the master's port (default 9220) for incoming connections from workers
 - A plain `ws://` target is not supported in distributed mode yet (a scenario that mixes HTTP and `ws:` steps does run distributed)
 

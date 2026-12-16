@@ -1,6 +1,6 @@
 # All CLI Options
 
-Complete reference of every pywrkr command-line option (pywrkr 2.0). `pywrkr --help` prints the same list.
+Complete reference of every pywrkr command-line option (pywrkr 4.0). `pywrkr --help` prints the same list.
 
 ## Basic options
 
@@ -12,7 +12,7 @@ Complete reference of every pywrkr command-line option (pywrkr 2.0). `pywrkr --h
 | `-n` | `--num-requests` | — | Send exactly N requests (ab-style). Cannot be combined with `-d` |
 | `-t` | `--threads` | 4 | Number of worker groups |
 | `-m` | `--method` | GET | HTTP method |
-| | `--timeout` | 30 | Request timeout in seconds |
+| | `--timeout` | 30 | Total time allowed per request, in seconds |
 
 ## Request options
 
@@ -21,7 +21,7 @@ Complete reference of every pywrkr command-line option (pywrkr 2.0). `pywrkr --h
 | `-H` | `--header` | Custom header, e.g. `-H "Content-Type: application/json"`. Repeatable |
 | `-b` | `--body` | Request body string |
 | `-p` | `--post-file` | Read request body from a file |
-| `-A` | `--basic-auth` | Basic auth as `user:password` |
+| `-A` | `--basic-auth` | Basic auth as `user:password`. A value without `:` is refused; the password may be empty (`user:`) |
 | `-C` | `--cookie` | Cookie as `name=value`, always sent. Repeatable |
 | | `--no-session-cookies` | Ignore `Set-Cookie`. By default each virtual user keeps its own cookie jar |
 | `-k` | `--keepalive` | Enable HTTP keep-alive (default: on) |
@@ -75,11 +75,11 @@ Complete reference of every pywrkr command-line option (pywrkr 2.0). `pywrkr --h
 
 | Flag | Long form | Description |
 |------|-----------|-------------|
-| `-v` | `--verbosity` | 0 = quiet (default), 2 = warnings, 3 = status codes, 4 = headers + body info |
+| `-v` | `--verbosity` | 0 or 1 = quiet (default 0), 2 = warnings, 3 = status codes, 4 = headers + body info. Other values are refused |
 | `-e` | `--csv` | Save CSV percentile table to file |
 | `-w` | `--html` | Print results as an HTML table |
 | | `--json` | Save JSON results to file |
-| | `--html-report` | Interactive Gatling-style HTML report |
+| | `--html-report` | HTML report with charts, in one file that also works offline |
 | | `--live` | Live TUI dashboard (requires `pywrkr[tui]`) |
 | | `--latency-breakdown` | Per-phase latency (DNS, connect, TLS, TTFB, transfer) |
 
@@ -88,9 +88,9 @@ Complete reference of every pywrkr command-line option (pywrkr 2.0). `pywrkr --h
 | Flag | Long form | Description |
 |------|-----------|-------------|
 | | `--threshold` / `--th` | Absolute check, e.g. `"p95 < 300ms"` or `"step:login p95 < 200ms"`. Exit 2 on breach. Repeatable |
-| | `--baseline` | Compare with earlier `--json` results (file, or a glob to average) |
-| | `--save-baseline` | Write this run's results for a later `--baseline` |
-| | `--fail-on` | Regression rule on the delta, e.g. `"p95 > +10%"`. Exit 3 when one fires. Repeatable |
+| | `--baseline` | Compare with earlier `--json` results (file, or a glob to average). With `--url-file`: one file, compared per endpoint |
+| | `--save-baseline` | Write this run's results for a later `--baseline`. Skipped when the run was interrupted or failed. Must not be the same file as `--baseline` or `--json` |
+| | `--fail-on` | Regression rule on the delta, e.g. `"p95 > +10%"`. Exit 3 when one fires or cannot be evaluated. Repeatable |
 | | `--strict-config` | Exit 1 instead of warning when the baseline used a different load shape |
 | | `--compare-format` | `table` (default), `markdown`, `json` |
 
@@ -158,8 +158,14 @@ Each subcommand has its own `--help`.
 
 | Code | Meaning |
 |------|---------|
-| 0 | Success — test completed, all checks passed |
-| 1 | Error — bad arguments, setup failure, a distributed run missing workers, etc. |
-| 2 | Threshold breach — an absolute `--threshold` failed (also when the metric was never measured) |
-| 3 | Regression — a `--fail-on` rule fired (2 wins if both happen) |
-| 130 | Interrupted with Ctrl-C (distributed worker) |
+| 0 | Success: the test completed and all checks passed |
+| 1 | The run failed: every request failed, a worker crashed, an output file could not be written, distributed workers were missing, and similar |
+| 2 | A `--threshold` was breached (also when the metric was never measured), or `--autofind` found no load that works |
+| 3 | Regression: a `--fail-on` rule fired or could not be evaluated |
+| 4 | The benchmark was fine, but the OpenTelemetry/Prometheus export failed |
+| 64 | The command is wrong: a bad flag, value, threshold or rule, or a missing or invalid file. Nothing was sent |
+| 130 | Interrupted (Ctrl-C or SIGTERM). The report and files are still written, marked `interrupted` |
+
+If several apply, the order is 2, then 3, then 1, then 4. Codes 64 and 130 always win.
+
+In CI this means: **2 or 3** = the server is too slow, **64** = fix the command, **1** = look at the run. Full details: [README — Exit codes](https://github.com/kurok/pywrkr#exit-codes).

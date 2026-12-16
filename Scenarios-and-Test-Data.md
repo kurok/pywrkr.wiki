@@ -4,6 +4,8 @@ Hitting one URL over and over tells you little about a real user journey. A **sc
 
 ## A first scenario
 
+YAML files need the `yaml` extra (`pip install "pywrkr[yaml]"`). JSON works without it.
+
 ```yaml
 name: Login and read profile
 steps:
@@ -58,6 +60,8 @@ A failed assertion counts the request as one error, and each broken rule shows u
 ## Per-step results
 
 Scenario runs report every step separately (count, errors, req/s, p50/p95/p99), because an overall p95 blends fast and slow steps. You can also gate on one step: `--threshold "step:get-profile p95 < 200ms"`.
+
+Give your steps a `name`. A step without one is called `METHOD /path`, with query values hidden (`GET /search?q=<redacted>`), which is awkward to type in a threshold.
 
 ## Test data (feeders)
 

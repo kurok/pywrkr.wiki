@@ -78,6 +78,8 @@ pywrkr http://localhost:8080/api/data -m POST \
 pywrkr http://localhost:8080/api/protected -A admin:secret123
 ```
 
+The value needs a `:`. For an empty password, write `-A admin:`.
+
 ## Test with custom headers
 
 ```bash

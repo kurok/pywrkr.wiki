@@ -18,13 +18,17 @@ assert result.error_rate < 1.0
 
 ```python
 result = pywrkr.run(url, duration=30, thresholds=["p95 < 300ms", "error_rate < 1%"])
-if not result.passed:
+if result.exit_code:
     raise SystemExit(result.exit_code)   # same code the CLI would use
 ```
+
+Use `exit_code` for the final verdict, not `passed`. `passed` looks at thresholds only, so it is `True` even when every request failed. `exit_code` also covers that, and crashed workers (`result.crashed_workers`).
 
 - Inside an existing event loop, use `await pywrkr.arun(...)` (`run()` refuses to run inside a loop).
 - For scenarios: `pywrkr.Config(url=..., users=100, scenario=pywrkr.load_scenario("flow.yaml"))`, then `result.steps["checkout"]["p95"]`.
 - `result.to_dict()` is exactly what `--json` writes, so it works with `pywrkr compare`.
+
+- A bad URL raises `ValueError` before anything is sent: it needs `http://` or `https://`, a host and a valid port. A bad CA bundle raises `CABundleError`.
 
 Latencies are in **seconds**; `error_rate` is a **percentage**.
 
@@ -62,6 +66,7 @@ pytest -p no:xdist -m pywrkr --pywrkr-run                         # run them
 pytest -p no:xdist -m pywrkr --pywrkr-run --pywrkr-json perf/     # also save JSON per test
 ```
 
+- A benchmark in which every request failed shows `FAIL` in the summary table, but `pywrkr_bench` never fails a test by itself. Assert on what matters, for example `assert result.exit_code == 0`.
 - Put `--pywrkr-run` in your performance CI job, not in `addopts`.
 - pytest-xdist is refused together with `--pywrkr-run`: parallel tests would load the server at the same time and skew every number.
 - `--pywrkr-json DIR` output feeds straight into `pywrkr compare` — see [Regression Testing](Regression-Testing).

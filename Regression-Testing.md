@@ -22,6 +22,20 @@ pywrkr compare baseline.json current.json --fail-on "p95 > +10%"
 
 `--baseline` also takes a glob (`'baselines/*.json'`); the matching runs are averaged, which smooths out noise.
 
+A results file from `--url-file` needs per-endpoint comparison instead; see [Testing Multiple URLs](Testing-Multiple-URLs#compare-with-a-baseline).
+
+## Keep the baseline up to date
+
+`--baseline` and `--save-baseline` must be **different files**. With the same file, the run would be compared with itself, so pywrkr refuses it (exit code 64). Save to a new file and move it into place only when the check passes:
+
+```bash
+rm -f new.json
+pywrkr --baseline baseline.json --fail-on "p95 > +10%" --save-baseline new.json \
+       -c 100 -d 30 https://api.example.com/ && mv new.json baseline.json
+```
+
+A bad run never replaces a good baseline. If the run was interrupted, every request failed or a worker crashed, pywrkr leaves the file alone and prints `Baseline not saved to FILE: <reason>`. That is also why the example deletes `new.json` first.
+
 ## Writing `--fail-on` rules
 
 A rule describes when the check should **fail**, and always looks at the **change** from the baseline:
@@ -36,6 +50,8 @@ A rule describes when the check should **fail**, and always looks at the **chang
 
 With `%` the change is relative; without it, it's in the metric's own unit. Metrics include `rps`, `error_rate`, `avg_latency`, `median_latency`, `max_latency`, any percentile (`p50`…`p99.99`) and `step:<name>.<field>`.
 
+**A rule that cannot be checked fails.** If the baseline or the new run has no such metric (a misspelled step name, or `p99.9` with too few requests), the rule shows `[UNKNOWN]` and the exit code is 3.
+
 If the baseline was recorded with a different load (users, connections, duration, host), pywrkr warns; `--strict-config` makes that an error.
 
 ## Exit codes
@@ -43,9 +59,12 @@ If the baseline was recorded with a different load (users, connections, duration
 | Code | Meaning |
 |------|---------|
 | 0 | No regression |
+| 1 | The run failed, the baseline was missing when the run ended, or `--strict-config` found a different load |
 | 2 | An absolute `--threshold` failed (wins if both happen) |
-| 3 | A `--fail-on` rule fired |
-| 1 | Usage or file error |
+| 3 | A `--fail-on` rule fired or could not be evaluated |
+| 64 | Wrong command, an invalid baseline file, or a missing or invalid file for `pywrkr compare` |
+
+With a `--baseline` glob, the very first run has nothing to compare with and exits 1. It still saves its results, so the next run works.
 
 ## Output for PRs
 
@@ -56,7 +75,7 @@ If the baseline was recorded with a different load (users, connections, duration
 pywrkr is also a GitHub Action. It runs the test, checks thresholds and/or a baseline, writes the job summary, and keeps **one** PR comment up to date instead of adding a new one per push.
 
 ```yaml
-- uses: kurok/pywrkr@v2
+- uses: kurok/pywrkr@v4.0.0
   with:
     url: http://localhost:8080/
     args: -c 50 -d 30
@@ -68,6 +87,8 @@ pywrkr is also a GitHub Action. It runs the test, checks thresholds and/or a bas
       p95 > +10%
     comment-pr: true        # needs permissions: pull-requests: write
 ```
+
+> **Use different files for `baseline`, `save-baseline` and `results-file`.** If `baseline` names one of the other two, or is a glob that matches one, the Action compares the run with itself and always passes. The Action does not refuse this yet ([#439](https://github.com/kurok/pywrkr/issues/439)).
 
 Useful inputs: `version` (pywrkr version to install, default `latest`), `soft-fail` (report without failing), `save-baseline`, `html-report`. Outputs include `passed`, `verdict`, `p95`, `rps` and `error-rate`. Full list: [README — GitHub Action](https://github.com/kurok/pywrkr#github-action).
 

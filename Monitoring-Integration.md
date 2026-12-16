@@ -10,7 +10,7 @@ OpenTelemetry (OTel) is a standard for sending metrics to monitoring tools like 
 
 ```bash
 # Install pywrkr with OpenTelemetry support
-pip install pywrkr[otel]
+pip install "pywrkr[otel]"
 ```
 
 ### Usage
@@ -77,7 +77,7 @@ pywrkr https://api.example.com/ \
 - Counters (`pywrkr_requests_total`, `pywrkr_errors_total`) stay cumulative, so `rate()` works as usual.
 - Percentiles cover only the last interval, so an old spike doesn't distort the current p95.
 - Snapshots are labelled `export="interval"`; the closing one `export="final"`. A run stopped with Ctrl-C still sends its final snapshot.
-- Works in [distributed mode](Distributed-Testing): the master sends the cluster-wide view.
+- Works in [distributed mode](Distributed-Testing): only the master exports, and it sends the cluster-wide view, tagged `role=master`.
 
 Useful PromQL:
 
@@ -85,6 +85,10 @@ Useful PromQL:
 |-------|-------|
 | Throughput | `rate(pywrkr_requests_total[1m])` |
 | Error rate | `rate(pywrkr_errors_total[1m]) / rate(pywrkr_requests_total[1m])` |
+
+## When the export fails
+
+The benchmark result is still reported. pywrkr prints a warning, lists the failure under `export_errors` in the JSON, and exits with code **4** if nothing else went wrong. A failed `--export-interval` push counts too, even when the last one succeeded. So code 4 means "the test was fine, check the collector".
 
 ## Tags (labels)
 

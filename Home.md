@@ -7,7 +7,7 @@ You send a bunch of requests to your server, and pywrkr tells you:
 - How fast (or slow) each response was
 - Whether any requests failed
 
-This wiki covers **pywrkr 2.0**. The [README](https://github.com/kurok/pywrkr#readme) is the full reference; these pages are task-oriented how-tos.
+This wiki covers **pywrkr 4.0**. Coming from an older version? Read [Upgrading](Upgrading) first: several exit codes changed. The [README](https://github.com/kurok/pywrkr#readme) is the full reference; these pages are task-oriented how-tos.
 
 ## Quick Navigation
 
@@ -18,6 +18,7 @@ This wiki covers **pywrkr 2.0**. The [README](https://github.com/kurok/pywrkr#re
 | [Installation](Installation) | How to install pywrkr (pip, extras, container image) |
 | [Your First Test](Your-First-Test) | Run your very first benchmark in 2 minutes |
 | [Basic Examples](Basic-Examples) | Common use cases with copy-paste commands |
+| [Upgrading](Upgrading) | What changed in 3.0 and 4.0, and what to check in your scripts |
 
 ### Shaping the load
 

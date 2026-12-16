@@ -18,15 +18,19 @@ pywrkr http://localhost:8080/ --threshold "p95 < 300ms" -c 100 -d 30
 
 If the test passes:
 ```
-  p95 < 300ms         Actual: 245.00ms       PASS
-  Result: ALL THRESHOLDS PASSED
+  Expression                           Actual   Status
+  ------------------------------ ------------   ------
+  p95 < 300ms                        245.00ms     PASS
 ```
 Exit code: **0** (success)
 
 If the test fails:
 ```
-  p95 < 300ms         Actual: 450.00ms       FAIL
-  Result: THRESHOLD BREACH - 1 of 1 failed
+  Expression                           Actual   Status
+  ------------------------------ ------------   ------
+  p95 < 300ms                        450.00ms     FAIL
+
+  Thresholds: SOME FAILED
 ```
 Exit code: **2** (failure)
 
@@ -61,11 +65,18 @@ pywrkr http://localhost:8080/ \
 | `p90` | 90th percentile latency | `p90 < 250ms` |
 | `p95` | 95th percentile latency | `p95 < 300ms` |
 | `p99` | 99th percentile latency | `p99 < 1s` |
+| `p99.9`, `p99.99` | Extreme tail latency. Needs at least 1,000 / 10,000 latency samples | `p99.9 < 2s` |
 | `avg_latency` | Average latency | `avg_latency < 200ms` |
+| `median_latency` | Median latency | `median_latency < 100ms` |
+| `stdev_latency` | How much latency varies | `stdev_latency < 50ms` |
 | `max_latency` | Worst latency | `max_latency < 5s` |
 | `min_latency` | Best latency | `min_latency < 50ms` |
 | `error_rate` | Percentage of failed requests | `error_rate < 1%` |
 | `rps` | Requests per second | `rps > 500` |
+| `total_requests`, `total_errors` | Counts | `total_errors == 0` |
+| `total_bytes`, `transfer_rate`, `duration` | Data received, data per second, run time | `total_requests > 1000` |
+
+These are the same metrics that [`--fail-on`](Regression-Testing) uses.
 
 ## Per-step thresholds
 
@@ -101,6 +112,7 @@ If a metric was never measured (for example, every request failed before getting
 - `>` greater than
 - `<=` less than or equal
 - `>=` greater than or equal
+- `==` equal, for counts and `error_rate` only
 
 ## Use in CI/CD
 
@@ -109,7 +121,7 @@ If a metric was never measured (for example, every request failed before getting
 The simplest way is the pywrkr Action, which also writes a job summary and a PR comment:
 
 ```yaml
-- uses: kurok/pywrkr@v2
+- uses: kurok/pywrkr@v4.0.0
   with:
     url: http://localhost:8080/api
     args: -c 50 -d 60
@@ -143,12 +155,18 @@ pywrkr http://staging.example.com/api \
     --th "rps > 200" \
     -c 100 -d 60 \
     --json perf-results.json
+code=$?
 
-if [ $? -eq 2 ]; then
-    echo "Performance regression detected!"
-    exit 1
-fi
+case $code in
+    0)  echo "All good" ;;
+    2)  echo "Too slow: a threshold was breached" ;;
+    64) echo "The pywrkr command is wrong, nothing was tested" ;;
+    *)  echo "The run failed (exit code $code)" ;;
+esac
+exit $code
 ```
+
+Do not check only for code 2: a run against a server that is down exits 1. All codes are listed in [All CLI Options](All-CLI-Options#exit-codes).
 
 ### Save evidence
 

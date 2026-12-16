@@ -47,7 +47,7 @@ Main options (full list in [All CLI Options](All-CLI-Options#websocket-options))
 | `--ws-ping-interval S` | off | Keep idle sockets alive |
 | `--ws-reconnect` | off | Reopen sockets the server closes |
 
-`wss://` uses the same TLS options as `https://` (`--ssl-verify`, `--ca-bundle`). Sockets are always closed cleanly, also on Ctrl-C.
+`wss://` uses the same TLS options as `https://` (`--ssl-verify`, `--ca-bundle`). Sockets are always closed cleanly, also on Ctrl-C (exit code 130). If no socket could be opened at all, the run exits 1.
 
 ### WebSocket steps in a scenario
 

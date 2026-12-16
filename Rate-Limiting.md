@@ -57,16 +57,16 @@ This takes about 10 seconds (500 requests / 50 per second).
 Rate-limited results include extra info:
 
 ```
-  Target RPS:        500
-  Actual RPS:        498.2
+  Requests/sec:      498.20
+  Target RPS:        500.00
   Rate Limit Waits:  14,900
 ```
 
+- **Requests/sec** — what actually happened (should be close to the target)
 - **Target RPS** — what you asked for
-- **Actual RPS** — what actually happened (should be close to target)
 - **Rate Limit Waits** — how many times workers had to pause to stay at the target rate. High number = good (means your server is faster than the rate, so the limiter is holding back)
 
-If **Actual RPS is much lower** than Target RPS, your server can't keep up at that rate.
+If **Requests/sec is much lower** than Target RPS, your server can't keep up at that rate.
 
 ## Traffic profiles — beyond linear ramps
 

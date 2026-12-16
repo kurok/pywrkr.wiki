@@ -58,6 +58,15 @@ pywrkr http://localhost:8080/ --autofind \
     --max-p95 2.0
 ```
 
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | A sustainable load was found |
+| 1 | Every request failed in every step: the target is probably down or the URL is wrong |
+| 2 | The target answered, but no step passed. Try a smaller `--start-users` or looser limits |
+| 130 | You stopped it with Ctrl-C. The result is reported as inconclusive |
+
 ## Customize the search
 
 ```bash

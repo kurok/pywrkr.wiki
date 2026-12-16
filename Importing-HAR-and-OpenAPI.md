@@ -20,6 +20,8 @@ pywrkr har-import recording.har --format url-file -o urls.txt
 pywrkr --url-file urls.txt -c 50 -d 30
 ```
 
+Only HTTP and HTTPS requests are imported. WebSocket and FTP entries in the recording are skipped, and pywrkr says how many.
+
 Useful options:
 
 | Option | Does |
@@ -36,7 +38,7 @@ Useful options:
 For APIs there is often no browser flow, but there is a spec — FastAPI and most frameworks publish one.
 
 ```bash
-# From a file (JSON or YAML, OpenAPI 3.0/3.1)
+# From a file (JSON, or YAML with pywrkr[yaml]; OpenAPI 3.0/3.1)
 pywrkr openapi-import openapi.json -o scenario.json
 
 # Straight from a running app
