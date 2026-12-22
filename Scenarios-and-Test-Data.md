@@ -43,9 +43,10 @@ pywrkr http://localhost:8080 --scenario flow.yaml -u 10 -c 10 -d 60
 
 Things that often surprise people:
 
-- Each user waits about **1 second after every step** unless you say otherwise. Use `--think-time 0` for no waiting.
+- Each user waits about **1 second after every step** unless you say otherwise. Use `--think-time 0` for no waiting, or `think_time: 0` in the file.
 - Only the host and port of the URL are used. If your API lives under `/v1`, write `/v1/...` in each `path`.
 - A misspelled key is ignored without a warning.
+- An answer of 404 or 500 is an error, unless the step expects it with `assert_status`.
 - For an `https` target with an `Authorization` header, add `--ssl-verify`.
 
 ## Taking values from a response
@@ -74,7 +75,7 @@ A status code alone can hide wrong data. Add checks to a step:
     assert_max_latency: 500ms
 ```
 
-A failed check counts the request as one error, and the error list names the broken rule. Note that a 4xx status is always an error, even if you assert it.
+A failed check counts the request as one error, and the error list names the broken rule. A 4xx or 5xx status that `assert_status` expects is not an error.
 
 ## Different data for each user
 
@@ -105,7 +106,7 @@ Or attach the file from the command line: `--data users=users.csv --data-strateg
 | `loop` (default) | Rows in order, then again from the start |
 | `random` | A random row each time |
 | `sequential` | Each row once; users stop when rows run out |
-| `unique` | Like `sequential`, and the run is refused if there are too few rows |
+| `unique` | Like `sequential`, and the run is refused if there are too few rows for the users (`-u`, or `-c` without `-u`) |
 
 `--data` uses `loop` unless you also give `--data-strategy`.
 
@@ -127,7 +128,7 @@ Each virtual user keeps its own cookies, so cookie logins need no extra setup. `
 
 ## WebSocket steps
 
-A scenario can mix HTTP steps with `ws:` steps. See [HTTP/2 and WebSockets](HTTP2-and-WebSockets). Note that `assert_*` checks do not run on `ws:` steps.
+A scenario can mix HTTP steps with `ws:` steps. See [HTTP/2 and WebSockets](HTTP2-and-WebSockets). `assert_*` checks are refused on `ws:` steps; use `expect_message_contains`.
 
 ## Limits for one step
 

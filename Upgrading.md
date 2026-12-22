@@ -22,7 +22,7 @@ pywrkr https://api.example.com/ -A @auth.txt --ssl-verify
 ### Redirects and hosts
 
 - With `--follow-redirects`, your headers are no longer sent to another scheme, host or port (also `http` to `https`). Use the final URL.
-- A WebSocket handshake that gets a redirect now fails. Give a `ws://` or `wss://` target its final URL. (`--follow-redirects` is refused for a `ws://` target; it works for `ws:` steps in a scenario.)
+- A WebSocket handshake that gets a redirect now fails. Give a `ws://` or `wss://` target its final URL. (5.0.0 refuses `--follow-redirects` for a `ws://` target; later versions accept it. It works for `ws:` steps in a scenario.)
 - The Prometheus push and the OpenTelemetry export do not follow redirects. A 3xx answer is a failed export (exit 4). Give the final URL.
 
 ### Scenarios and input

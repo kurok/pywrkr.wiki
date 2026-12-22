@@ -12,10 +12,10 @@ Then:
 
 ```bash
 pywrkr har-import recording.har -o scenario.json
-pywrkr --scenario scenario.json --think-time 0 -u 10 -c 10 -d 60
+pywrkr --scenario scenario.json -u 10 -c 10 -d 60
 ```
 
-The pauses from your recording are kept. `--think-time 0` stops pywrkr adding its own 1 second pause to the other steps.
+The pauses from your recording are kept. Steps without a recorded pause do not wait.
 
 Or make a plain URL list (no headers or request bodies):
 
@@ -31,15 +31,9 @@ pywrkr --url-file urls.txt -c 50 -d 30
 | `--include-static` | Keep CSS, JavaScript and images (dropped by default) |
 | `--preserve-headers` | Keep the recorded headers (default: only `Content-Type`) |
 | `--assert-status` | Check each recorded status |
-| `--no-think-time` | No pauses from the recording |
+| `--no-think-time` | No pauses from the recording. The run then uses `--think-time` (1 second by default) |
 
-Chrome recordings of HTTP/2 sites contain headers such as `:authority`. With `--preserve-headers`, skip them or every request fails:
-
-```bash
-pywrkr har-import recording.har --preserve-headers \
-  --skip-headers :authority --skip-headers :method \
-  --skip-headers :path --skip-headers :scheme -o scenario.json
-```
+Chrome recordings of HTTP/2 sites contain headers such as `:authority`. pywrkr always leaves them out.
 
 **Check the file for passwords and tokens before you share or commit it.** A recording of a logged-in session contains them. pywrkr warns you, but it can miss some.
 
@@ -69,8 +63,7 @@ Needs input -- 2 value(s) the spec did not supply. Each is a ${placeholder}; bin
 Before you run the file:
 
 1. Fill the `${...}` values, for example with an [extract step or a data file](Scenarios-and-Test-Data).
-2. If `base_url` ends in a path such as `/v1`, add `/v1` to the front of each `path`. pywrkr uses only the host from `base_url`.
-3. Check the request bodies. Values like `"string"` are stand-ins.
+2. Check the request bodies. Values like `"string"` are stand-ins.
 
 Then:
 

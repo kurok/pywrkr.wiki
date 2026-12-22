@@ -40,7 +40,7 @@ A rule says when the check **fails**. It looks at the change from the baseline.
 | `error_rate > +0.5` | error rate rose by more than 0.5 percentage points |
 | `step:checkout.mean > +20ms` | that step's average latency rose by more than 20 ms |
 
-If a rule cannot be checked, it shows `[UNKNOWN]` and fails. A step name used in `--fail-on` must have no spaces.
+If a rule cannot be checked, it shows `[UNKNOWN]` and fails. A step name may contain spaces: `step:Step 1: GET /a.p95 > +10%`.
 
 ## Keep the baseline up to date
 

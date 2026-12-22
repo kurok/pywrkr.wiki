@@ -74,7 +74,7 @@ Useful options:
 | `--ws-reconnect` | Reopen sockets that close. A server that closes at once causes a tight loop. |
 | `-H "Name: value"` | Header for the handshake. |
 
-`-A` is accepted but not sent to a WebSocket target. Put the `Authorization` header in with `-H` instead.
+`-A` and `-H` are sent with the WebSocket handshake.
 
 If something goes wrong:
 
@@ -82,7 +82,7 @@ If something goes wrong:
 |---------|---------|
 | `ws_handshake_404` | The server answered 404. Check the path. |
 | `ws_handshake_401` or `403` | Authentication is missing or wrong. |
-| `ws_handshake_302` | The URL redirects. Use the final URL. |
+| `ws_handshake_302` | The URL redirects. Use the final URL, or add `--follow-redirects`. |
 | `ws_reply_timeout` | No reply in time. Raise `--ws-reply-timeout`. |
 | `ws_closed_by_peer` | The server closed the socket. |
 

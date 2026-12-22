@@ -57,11 +57,9 @@ pywrkr http://localhost:8080/ --autofind --step-multiplier 1.5
 pywrkr http://localhost:8080/ --autofind -R --json capacity.json
 ```
 
-Keep `--step-duration` above 0.
-
 ## Limits of autofind
 
-Autofind sends plain GET requests with no headers, body, authentication or cookies. pywrkr refuses those options, and also `-u`, `-d`, `-n`, `--rate` and `--threshold`. Do not combine it with `--scenario`: the scenario is ignored.
+Autofind sends plain GET requests with no headers, body, authentication or cookies. pywrkr refuses those options, and also `-u`, `-d`, `-n`, `--rate`, `--threshold`, `--scenario`, the baseline options and the report files other than `--json`.
 
 ## Exit codes
 

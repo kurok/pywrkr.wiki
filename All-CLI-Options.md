@@ -80,7 +80,7 @@ pywrkr URL [options]
 | `-e`, `--csv` | Save percentiles as CSV |
 | `-w`, `--html` | Print an HTML table |
 | `--html-report` | Save an HTML report with charts |
-| `--live` | Live dashboard (needs the `tui` extra) |
+| `--live` | Live dashboard (needs the `tui` extra; not for `ws://` targets) |
 | `--latency-breakdown` | Time per phase |
 | `-v`, `--verbosity` | 0 to 4; 3 and 4 log each request |
 
@@ -102,7 +102,7 @@ pywrkr URL [options]
 | `--tag` | Label the run, `key=value` |
 | `--otel-endpoint` | Send metrics to an OpenTelemetry collector |
 | `--prom-remote-write` | Send metrics to a Prometheus Pushgateway |
-| `--export-interval` | Also send metrics every N seconds during the run |
+| `--export-interval` | Also send metrics every N seconds during the run (not for `ws://` targets) |
 
 ## Distributed
 
@@ -130,7 +130,7 @@ pywrkr URL [options]
 | `--ws-max-message-size` | Largest frame in bytes (default 4194304) |
 | `--ws-close-timeout` | Seconds to wait for the close reply (default 5.0) |
 | `--ws-reconnect` | Reopen closed sockets |
-| `--ws-reconnect-delay` | Seconds to wait after a failed handshake (default 1.0) |
+| `--ws-reconnect-delay` | Seconds to wait before every reconnect (default 1.0) |
 
 ## Subcommands
 

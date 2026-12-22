@@ -26,8 +26,6 @@ The master stays quiet while it waits. The workers print nothing when all goes w
   Total Errors:      0
 ```
 
-(With `-n`, the `Mode` line reads `Nones duration`. The numbers are correct.)
-
 ## Run it on several machines
 
 **1. Make a secret.** Create it once and set the same value on every machine:
@@ -74,6 +72,7 @@ A traffic profile with fixed numbers (`step` levels or a CSV of rates) also runs
 | `auth failed ... (wrong secret)` | The secrets differ. |
 | `timed out after 300s waiting for workers` | Not all workers connected. Raise `--worker-wait-timeout` or check them. |
 | `only 2 of 3 workers returned results` | The master exits 1 because the load was lower than asked. Add `--allow-partial` to accept it. |
+| `did not evaluate the scenario's assertions` | The worker runs an older version, so its result is discarded. Upgrade it. |
 | `--http2` run refused | Install `pywrkr[http2]` on every worker. |
 
 ## Stop a run early
