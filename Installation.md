@@ -46,7 +46,7 @@ JSON files and Prometheus export need no extra.
 docker run --rm ghcr.io/kurok/pywrkr:latest https://api.example.com/ -c 10 -d 5
 ```
 
-The same image is on Docker Hub as `docker.io/ryabikov/pywrkr`. It runs on `amd64` and `arm64`, and it already has the `http2`, `otel`, `tui` and `yaml` extras. Use a version tag such as `5.0.0` or `5.0` to stay on one release.
+The same image is on Docker Hub as `docker.io/ryabikov/pywrkr`. It runs on `amd64` and `arm64`, and it already has the `http2`, `otel`, `tui` and `yaml` extras. Use a version tag such as `6.0.0` or `5.0` to stay on one release.
 
 To keep a report, mount a folder. The container runs as user id 10001, so that user must be able to write to the folder.
 

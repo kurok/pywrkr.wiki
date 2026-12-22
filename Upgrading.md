@@ -6,6 +6,20 @@ What to check when you move to a new major version. The full list is in the [cha
 pip install --upgrade pywrkr
 ```
 
+## From 5.0 to 6.0
+
+6.0 is a correctness release. Settings that pywrkr silently ignored now work, or stop the run with exit code 64.
+
+- **Distributed runs:** upgrade the master and all workers together. Workers now run every `assert_*` check. If the scenario uses `assert_json`, `assert_header`, `assert_body_regex` or `assert_max_latency`, the result of an older worker is discarded.
+- **Expected errors:** a 4xx or 5xx status that a step expects with `assert_status` is not an error any more. Such runs report fewer errors.
+- **Pauses:** `think_time: 0` in a scenario means no pause. Before, `--think-time` (1 second) was used.
+- **Scenario files:** a file is refused if it has a `think_time` that is not a number of 0 or more, `assert_*` checks on a `ws:` step, a data set that is not declared, or too few rows for `unique`. Without `-u`, `unique` needs one row for each connection (`-c`, 10 by default).
+- **Options without effect:** remove them. `--autofind` refuses options such as `--scenario`, `--data` and `--ramp-up`. A `ws://` target refuses `--export-interval`, `--live`, `-t`, `--think-time` and others. An HTTP target refuses all `--ws-*` options.
+- **WebSocket reconnects:** `--ws-reconnect-delay` applies before every reconnect, so a server that closes its sockets sees about one attempt per second and connection.
+- **OpenAPI imports:** the path of the server URL (such as `/v1`) is now part of each step. If you added it by hand before, do not add it to a new import.
+- **Baselines:** a comparison with a baseline from an older distributed run can report a config difference. Save a new baseline if you use `--strict-config`.
+- **Python:** `run()` and `arun()` raise `ValueError` for a load option that is out of range. `Scenario().think_time` is `None` by default.
+
 ## From 4.x to 5.0
 
 5.0 is a security release. Check the items below before you upgrade.
@@ -22,7 +36,7 @@ pywrkr https://api.example.com/ -A @auth.txt --ssl-verify
 ### Redirects and hosts
 
 - With `--follow-redirects`, your headers are no longer sent to another scheme, host or port (also `http` to `https`). Use the final URL.
-- A WebSocket handshake that gets a redirect now fails. Give a `ws://` or `wss://` target its final URL. (5.0.0 refuses `--follow-redirects` for a `ws://` target; later versions accept it. It works for `ws:` steps in a scenario.)
+- A WebSocket handshake that gets a redirect now fails. Give a `ws://` or `wss://` target its final URL. (5.0 refuses `--follow-redirects` for a `ws://` target; 6.0 accepts it. It works for `ws:` steps in a scenario.)
 - The Prometheus push and the OpenTelemetry export do not follow redirects. A 3xx answer is a failed export (exit 4). Give the final URL.
 
 ### Scenarios and input
@@ -86,4 +100,4 @@ Credentials can come from `PYWRKR_BASIC_AUTH`, `PYWRKR_COOKIE`, `PYWRKR_HEADERS`
 
 ## GitHub Action
 
-The Action version and the pywrkr version are separate. `uses: kurok/pywrkr@v5.0.0` picks the Action. Its `version` input picks the pywrkr release to install (default: `latest`). An older Action tag can still install the newest pywrkr, so update the tag and check both.
+The Action version and the pywrkr version are separate. `uses: kurok/pywrkr@v6.0.0` picks the Action. Its `version` input picks the pywrkr release to install (default: `latest`). An older Action tag can still install the newest pywrkr, so update the tag and check both.

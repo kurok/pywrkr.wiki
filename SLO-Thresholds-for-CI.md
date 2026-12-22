@@ -82,7 +82,7 @@ Do not check only for code 2. A run against a server that is down exits 1. All c
 pywrkr is also a GitHub Action. It writes a job summary and can comment on the pull request.
 
 ```yaml
-- uses: kurok/pywrkr@v5.0.0
+- uses: kurok/pywrkr@v6.0.0
   with:
     url: http://localhost:8080/
     args: -c 50 -d 60

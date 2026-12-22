@@ -88,7 +88,7 @@ With a glob that matches no file yet, the first run exits 1 but still saves its 
 `--compare-format markdown` (or `--format markdown` with `compare`) prints a table you can paste into a comment. The GitHub Action can post it for you:
 
 ```yaml
-- uses: kurok/pywrkr@v5.0.0
+- uses: kurok/pywrkr@v6.0.0
   with:
     url: http://localhost:8080/
     args: -c 50 -d 30
