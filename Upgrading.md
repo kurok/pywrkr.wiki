@@ -6,50 +6,84 @@ What to check when you move to a new major version. The full list is in the [cha
 pip install --upgrade pywrkr
 ```
 
+## From 4.x to 5.0
+
+5.0 is a security release. Check the items below before you upgrade.
+
+### Breaking changes
+
+- **Credentials need certificate verification.** A run that sends `-A`, `-C`, a credential header (such as `Authorization` or `X-Api-Key`) or `user:pass@` in the URL to `https://` or `wss://` now exits 64 unless you add `--ssl-verify` (or `--ca-bundle`). For a lab server you can use `--allow-insecure-credentials`. In Python, `run()` and `arun()` raise `InsecureCredentialsError`.
+- **Distributed runs with `--worker-secret`:** upgrade the master and all workers together. An old and a new node refuse each other.
+
+```bash
+pywrkr https://api.example.com/ -A @auth.txt --ssl-verify
+```
+
+### Redirects and hosts
+
+- With `--follow-redirects`, your headers are no longer sent to another scheme, host or port (also `http` to `https`). Use the final URL.
+- A WebSocket handshake that gets a redirect now fails. Give a `ws://` or `wss://` target its final URL. (`--follow-redirects` is refused for a `ws://` target; it works for `ws:` steps in a scenario.)
+- The Prometheus push and the OpenTelemetry export do not follow redirects. A 3xx answer is a failed export (exit 4). Give the final URL.
+
+### Scenarios and input
+
+- A step `path` must start with `/`, `?` or `#`, also after `${...}` is filled in.
+- A `ws:` URL that takes its host from a variable must point to the same host as the run's URL.
+- A `-C` value that starts with `@` and has no `=` is now a file name.
+- A cookie with a line break or NUL is refused.
+- A bad `--otel-endpoint` or `--prom-remote-write` URL exits 64 before the run.
+- `openapi-import` ignores a relative server URL such as `/v1`. Pass `--base-url`.
+- `openapi-import` with `user:password@` in an `https` spec URL needs verification or `--allow-insecure-credentials`.
+- `${randstr(n)}` is limited to 1048576 characters.
+
+### TLS settings
+
+- `--ca-bundle` and `PYWRKR_CA_BUNDLE` now turn verification on.
+- `PYWRKR_CA_BUNDLE` together with `PYWRKR_SSL_VERIFY=0` exits 64.
+- `run()` and `arun()` read `PYWRKR_SSL_VERIFY` and `PYWRKR_CA_BUNDLE` when you give no TLS settings.
+
+### Reports
+
+- The error breakdown groups unregistered status codes (for example 522) as `5xx (unregistered)`. The status code table still shows them.
+- The invalid-JSON extract error no longer includes the parser's position text.
+- Markdown in `--title` is shown as plain text.
+
+### Deployment files
+
+- The GitHub Action `url` input must start with `http://`, `https://`, `ws://` or `wss://`. Move other flags to `args`.
+- The Action's PR comment edits only its own comment. With a GitHub App token set `comment-author`.
+- The multi-region image uses Python 3.13 and runs as a non-root user. The stack needs Terraform 1.9 or later and refuses private targets by default.
+
+### New and useful
+
+Credentials can come from `PYWRKR_BASIC_AUTH`, `PYWRKR_COOKIE`, `PYWRKR_HEADERS`, or from `@FILE` with `-A`, `-C` and `-H`. See [Basic Examples](Basic-Examples#keep-secrets-off-the-command-line).
+
+## From 4.0 to 4.1
+
+- `--rate-ramp` and `--traffic-profile` runs now send the load you ask for. With many connections this can be far more requests than before.
+- With `--url-file`, `--html-report r.html` and `-e r.csv` write `r-1.html`, `r-2.html` and so on.
+- `har-import` names steps `Step N: METHOD /path`. Update `step:` rules and baselines that use old names.
+- `summary` exits 2 for an autofind result that found no sustainable load.
+
 ## From 3.0 to 4.0
 
-**Exit codes in scripts**
-
-| Situation | 3.0 | 4.0 |
-|-----------|-----|-----|
-| Wrong flag or value | 2 | **64** |
-| Missing or invalid file for `compare`, `summary`, `har-import`, `openapi-import` | 1 | **64** |
-| Invalid `--baseline` file, or a missing folder for `--json` and other outputs | 1 | **64** |
-| URL without a host, or with a bad port | 1 | **64** |
-| `--fail-on` rule on a metric that does not exist | 0 (shown as passed) | **3** (`[UNKNOWN]`) |
-| Distributed run stopped early on a worker | 0 | **130** |
-| A connection or user crashed on a distributed worker | 0 | **1** |
-
-A `--baseline` file that does not exist still gives 1, after the run.
-
-So 2 now means only "too slow". If your CI checks for `2`, also handle `64`. If it only checks "not 0", it keeps working, but it may fail where a broken rule used to pass.
-
-**Baselines**
-
-- `--baseline`, `--save-baseline` and `--json` must be three different files. See [how to keep a baseline up to date](Regression-Testing#keep-the-baseline-up-to-date).
-- `--save-baseline` no longer saves a run that was interrupted or failed.
-- `--url-file` now has [a baseline per endpoint](Testing-Multiple-URLs#compare-with-a-baseline). Save a new baseline: old ones do not match URLs with a query string.
-- `compare` refuses a `--url-file` result. Extract one endpoint with `jq` first.
-- Baselines saved by pywrkr 1.6.0 from a URL with `user:password@` contain that password. Save new ones, and change the password if you shared the file.
-
-**Names and numbers**
-
-- Reports keep query parameter names and hide only the values (`/search?q=<redacted>`). Scenario steps without a `name` get a new default name if their path has a query, so update any `step:` rule that uses one.
-- The error rate of a scenario step used to be too low, because each failed request was counted twice. A `step:` threshold on `error_rate` may now fail where it used to pass.
-
-**Distributed mode:** upgrade the workers first, then the master. Ctrl-C on the master now stops the workers.
+- A wrong command line exits **64** (it was 2). 2 now means only that a limit was broken.
+- A `--fail-on` rule that cannot be checked exits 3.
+- A worker whose run was cut short exits 130.
+- `--baseline`, `--save-baseline` and `--json` must be three different files. Interrupted and failed runs are not saved.
+- `--url-file` compares [one baseline per endpoint](Testing-Multiple-URLs#compare-with-a-baseline). Save a new one. `compare` refuses a `--url-file` result.
+- Reports keep query parameter names and hide the values, so default names of scenario steps can change.
+- Baselines saved by 1.6.0 from a URL with a password contain it. Save new ones and change the password if you shared the file.
 
 ## From 2.0 to 3.0
 
-- **Python 3.11 or newer** is required.
-- A run in which **every request fails** exits 1, also without a threshold. It used to exit 0.
-- **Ctrl-C and SIGTERM** exit 130. They used to exit 0.
-- A failed **metrics export** exits 4.
-- `--otel-endpoint` and `--live` refuse to start when their extra is not installed. They used to run the benchmark first.
-- These are refused instead of guessed: `-A` without a `:`, `-v` outside 0-4, spaces in a URL, and text after the URL in a `--url-file` line.
-- In distributed mode only the master exports metrics. Upgrade the master and the workers together.
-- In Python, `pywrkr.worker`, `pywrkr.make_url` and similar names are gone. Import them from `pywrkr.workers`, or `create_trace_config` from `pywrkr.backends`. `pywrkr.run`, `pywrkr.arun`, `Config` and `Result` did not change.
+- Python 3.11 or newer is required.
+- A run where every request fails exits 1. Ctrl-C and SIGTERM exit 130. A failed metrics export exits 4.
+- `--otel-endpoint` and `--live` stop before the run if their extra is missing.
+- `-A` without `:`, `-v` outside 0-4, spaces in a URL and extra text in a `--url-file` line are refused.
+- In distributed mode only the master exports metrics.
+- In Python, old names such as `pywrkr.worker` and `pywrkr.make_url` are gone. Import them from `pywrkr.workers`.
 
 ## GitHub Action
 
-The Action version and the pywrkr version are separate. `uses: kurok/pywrkr@v4.0.0` picks the Action, and its `version` input picks the pywrkr release to install (default: `latest`). If you still use `kurok/pywrkr@v2`, it installs the latest pywrkr but does not know the new exit codes, so update both.
+The Action version and the pywrkr version are separate. `uses: kurok/pywrkr@v5.0.0` picks the Action. Its `version` input picks the pywrkr release to install (default: `latest`). An older Action tag can still install the newest pywrkr, so update the tag and check both.

@@ -1,95 +1,67 @@
 # Rate Limiting
 
-Sometimes you don't want to blast your server as fast as possible. Instead, you want to send requests at a **specific, controlled rate** — like exactly 500 requests per second.
+By default pywrkr sends requests as fast as it can. With `--rate` you choose how many requests per second to send. This page shows how to do that and how to read the result.
 
-This is useful for:
-- Testing if your server meets SLA requirements at a given load
-- Measuring latency under a specific traffic level
-- Finding the exact breaking point by slowly increasing the rate
-
-## Send requests at a fixed rate
+## Send at a fixed rate
 
 ```bash
-# Send exactly 200 requests per second for 30 seconds
-pywrkr http://localhost:8080/ --rate 200 -d 30
+pywrkr http://localhost:8080/ --rate 200 -c 20 -d 30
 ```
 
-Without `--rate`, pywrkr sends requests as fast as the server can handle. With `--rate 200`, it sends one request every 5 milliseconds (1000ms / 200), no matter how fast the server responds.
+This aims for 200 requests per second for 30 seconds. All connections share the limit.
 
-## Why is this useful?
+## Give pywrkr enough connections
 
-Imagine your SLA says "the API must respond within 100ms at 500 requests per second."
+`--rate` is an upper limit. A connection that waits for a response cannot send the next request. If each response takes 1 second, 10 connections (the default) send about 10 requests per second, whatever `--rate` says.
 
-Without rate limiting, pywrkr might send 2,000 req/s and show high latency — but you don't care about 2,000 req/s. You only need to know: **at exactly 500 req/s, is latency under 100ms?**
+A simple rule: set `-c` above `rate x response time in seconds`. For 500 requests per second and 200 ms responses, that is more than 100.
+
+## Check an SLA
+
+"The API must answer within 100 ms at 500 requests per second":
 
 ```bash
-# Test your SLA: 500 req/s for 60 seconds
-pywrkr http://localhost:8080/api --rate 500 -d 60
+pywrkr http://localhost:8080/api --rate 500 -c 100 -d 60 --threshold "p95 < 100ms" --fail-on-rate 95
 ```
 
-## Gradually increase the rate (rate ramp)
+- `--threshold` fails the run (exit code 2) when p95 is too high.
+- `--fail-on-rate 95` fails the run (exit code 1) when less than 95% of the target rate was achieved. Without it, a run that sent too little can look like a pass.
 
-Want to find where your server starts struggling? Start low and increase:
+## Increase the rate slowly
 
 ```bash
-# Start at 100 req/s, increase to 1000 req/s over 60 seconds
-pywrkr http://localhost:8080/ --rate 100 --rate-ramp 1000 -d 60
+pywrkr http://localhost:8080/ --rate 100 --rate-ramp 1000 -c 200 -d 60
 ```
 
-This linearly increases the rate:
-- At second 0: 100 req/s
-- At second 30: 550 req/s
-- At second 60: 1000 req/s
+The rate grows in a straight line: 100 at the start, 550 after 30 seconds, 1000 at the end. Watch for the point where latency jumps or errors appear.
 
-Watch the results — when latency suddenly jumps or errors appear, that's your server's breaking point.
-
-## Combine rate with request count
+## Stop after a number of requests
 
 ```bash
-# Send at 50 req/s, stop after exactly 500 requests
 pywrkr http://localhost:8080/ --rate 50 -n 500
 ```
 
-This takes about 10 seconds (500 requests / 50 per second).
+This takes about 10 seconds.
 
-## What the results tell you
+## Read the result
 
-Rate-limited results include extra info:
+Here the server can only handle about 100 requests per second, but we asked for 300:
 
-```
-  Requests/sec:      498.20
-  Target RPS:        500.00
-  Rate Limit Waits:  14,900
-```
-
-- **Requests/sec** — what actually happened (should be close to the target)
-- **Target RPS** — what you asked for
-- **Rate Limit Waits** — how many times workers had to pause to stay at the target rate. High number = good (means your server is faster than the rate, so the limiter is holding back)
-
-If **Requests/sec is much lower** than Target RPS, your server can't keep up at that rate.
-
-## Traffic profiles — beyond linear ramps
-
-Need more than a linear ramp? The `--traffic-profile` option lets you shape traffic as sine waves, periodic spikes, business-hour curves, or replay real traffic from a CSV file.
-
-```bash
-# Sine wave oscillating up to 500 req/s
-pywrkr http://localhost:8080/ --rate 500 -d 120 --traffic-profile sine
-
-# Periodic traffic spikes
-pywrkr http://localhost:8080/ --rate 200 -d 60 --traffic-profile "spike:interval=10,multiplier=5"
-
-# Replay production traffic from a CSV
-pywrkr http://localhost:8080/ --rate 1000 -d 300 --traffic-profile "csv:traffic.csv"
+```text
+  Target RPS:        300.00
+  Actual RPS:        102.00
+  Rate Window:       3.000s of 3.193s (in-flight drain excluded)
+  ...
+  WARNING: achieved 102.00 rps of the 300.00 target (66% of the requested load was not sent). Raise --connections (or lower --rate) if the target matters.
 ```
 
-See the full **[Traffic Profiles](Traffic-Profiles)** page for all shapes and options.
+- **Actual RPS** is what pywrkr achieved while it was sending. Compare it with **Target RPS**.
+- A warning means the run missed the target by more than 10% (or by more than `--fail-on-rate` allows).
+- The cause is either a slow server or too few connections. Raise `-c` first. If Actual RPS does not move, the server is the limit.
+- **Rate Limit Waits** counts how often pywrkr paused to hold the rate.
 
-## Quick comparison
+## More shapes
 
-| Mode | Command | Use case |
-|------|---------|----------|
-| Max speed | `pywrkr url -c 100 -d 30` | "How fast can my server go?" |
-| Fixed rate | `pywrkr url --rate 500 -d 30` | "How does my server perform at 500 req/s?" |
-| Rate ramp | `pywrkr url --rate 100 --rate-ramp 1000 -d 60` | "At what rate does my server break?" |
-| Traffic profile | `pywrkr url --rate 500 -d 120 --traffic-profile sine` | "How does my server handle realistic traffic patterns?" |
+For waves, spikes, daily curves or replayed traffic, see [Traffic Profiles](Traffic-Profiles).
+
+Full details: [load modes: rate limiting](https://github.com/kurok/pywrkr/blob/main/docs/load-modes.md#rate-limiting).

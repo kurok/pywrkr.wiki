@@ -1,111 +1,69 @@
 # Simulating Real Users
 
-Normal benchmarking just blasts requests as fast as possible. But real users don't work that way — they click a link, read the page, click another link, wait a bit, and so on.
+A real user loads a page, reads it, and then clicks again. Use `-u` to run virtual users that pause between requests.
 
-**User simulation mode** makes your test behave like real people browsing your site.
-
-## How it works
-
-Each "virtual user":
-1. Sends a request
-2. Waits for the response
-3. Pauses for a bit (this is called "think time" — like a person reading the page)
-4. Sends another request
-5. Repeats until the test ends
-
-## Basic usage
+## Start here
 
 ```bash
-# Simulate 100 users browsing for 60 seconds
-pywrkr http://localhost:8080/ -u 100 -d 60
+pywrkr http://localhost:8080/ -u 100 -c 100 -d 60
 ```
 
-The `-u` flag switches pywrkr from "blast mode" to "user simulation mode."
+This runs 100 users for 60 seconds. Each user sends a request, waits for the answer, pauses about 1 second, and repeats. `-u` needs `-d`.
 
-## Add think time
+## Always set -c
 
-By default, each user waits 1 second between requests. You can change this:
+pywrkr sends all users through `-c` connections, and the default is only 10. With `-u 500` and no `-c`, users can end up waiting for a free connection inside pywrkr. That wait is counted as latency, so your server looks slower than it is.
+
+Set `-c` to the same number as `-u`.
+
+pywrkr warns you about this when the think time is 0 or you use a scenario. It does not warn when a slow server fills the connections.
+
+## Change the think time
 
 ```bash
-# Users wait 2 seconds between requests (slow browsing)
-pywrkr http://localhost:8080/ -u 100 -d 60 --think-time 2.0
+# Slow readers: about 2 seconds between requests
+pywrkr http://localhost:8080/ -u 100 -c 100 -d 60 --think-time 2.0
 
-# Users wait 0.5 seconds (fast clicking)
-pywrkr http://localhost:8080/ -u 100 -d 60 --think-time 0.5
-
-# No waiting at all (back to stress test, but with user count)
-pywrkr http://localhost:8080/ -u 100 -d 60 --think-time 0
+# No pause at all
+pywrkr http://localhost:8080/ -u 100 -c 100 -d 60 --think-time 0
 ```
 
-## Gradual ramp-up
+The pause is random around the value you give. With the default jitter of 0.5, a think time of 1 second means 0.5 to 1.5 seconds. `--think-jitter 0` makes every pause the same.
 
-In real life, users don't all arrive at the same second. Use `--ramp-up` to start users gradually:
+## Start users gradually
 
 ```bash
-# 500 users, but start them over 30 seconds (not all at once)
-pywrkr http://localhost:8080/ -u 500 -d 120 --ramp-up 30
+pywrkr http://localhost:8080/ -u 500 -c 500 -d 120 --ramp-up 30
 ```
 
-This means:
-- At second 0: ~0 users active
-- At second 15: ~250 users active
-- At second 30: all 500 users active
-- Seconds 30-120: all 500 users running
+pywrkr starts the users evenly over 30 seconds, then all 500 run until second 120. The ramp-up is part of the 120 seconds and must be shorter than `-d`.
 
-**Why ramp up?** Starting all users at once creates a "thundering herd" — a huge spike that can crash your server before it even warms up. Ramp-up is more realistic and gives your server time to scale up (auto-scaling, connection pools, etc).
+## Cookies and journeys
 
-## Add jitter to think time
+Each user keeps its own cookies, so a session cookie from your site stays with that user. Cookies from `-C` are sent too. Add `--no-session-cookies` to ignore cookies from the server.
 
-Real users don't all wait exactly the same amount of time. Jitter adds randomness:
+For a journey with several steps (log in, browse, check out) and its own test data, use a [scenario](Scenarios-and-Test-Data).
 
-```bash
-# Think time: 1 second +/- 50% (so 0.5 to 1.5 seconds randomly)
-pywrkr http://localhost:8080/ -u 200 -d 60 --think-time 1.0 --think-jitter 0.5
+## Read the result
+
+```text
+  Mode:              20 virtual users, 4.0s
+  Duration:          4.00s
+  Virtual Users:     20
+  Ramp-up:           1.00s
+  Think Time:        500.00ms (+/-50%)
+  Avg Reqs/User:     7.7
 ```
 
-The default jitter is 0.5 (50%), which is usually fine. Set it to 0 for perfectly uniform think time.
+**Avg Reqs/User** is the number of requests each user made. **Requests/sec** depends on the number of users, the think time and the response time.
 
-## Full realistic example
+## Which mode should I use?
 
-Here's a test that closely simulates real traffic:
+| Question | Command |
+|----------|---------|
+| How many requests per second can it handle? | `pywrkr http://localhost:8080/ -c 100 -d 30` |
+| Can it serve 500 users at once? | `pywrkr http://localhost:8080/ -u 500 -c 500 -d 60` |
+| What happens when 1000 users arrive quickly? | `pywrkr http://localhost:8080/ -u 1000 -c 1000 -d 120 --ramp-up 10` |
+| Does it hold 200 requests per second? | `pywrkr http://localhost:8080/ --rate 200 -c 50 -d 60` |
 
-```bash
-# 300 users, 5-minute test, 30-second ramp-up, 1.5s think time
-pywrkr http://localhost:8080/ \
-    -u 300 \
-    -d 300 \
-    --ramp-up 30 \
-    --think-time 1.5 \
-    --think-jitter 0.5
-```
-
-## Each user has its own cookies
-
-Every virtual user keeps its own cookie jar, so if your site sets a session cookie at login, each user carries its own session — 100 users look like 100 different visitors. Cookies you pass with `-C` are sent as well. To ignore `Set-Cookie` entirely (useful when testing a cache or CDN), add `--no-session-cookies`.
-
-## Multi-step journeys
-
-A single URL is rarely a real journey. To make each user log in, browse and check out — with their own test data — use a [scenario](Scenarios-and-Test-Data).
-
-## Reading the results
-
-User simulation results include extra info:
-
-```
-  Mode:              300 virtual users, 300.0s
-  Virtual Users:     300
-  Ramp-up:           30.00s
-  Think Time:        1.50s (+/-50%)
-  Avg Reqs/User:     120.5
-```
-
-**Avg Reqs/User** tells you how many pages each virtual user visited during the test.
-
-## When to use user simulation vs. regular mode
-
-| Scenario | Use this |
-|----------|----------|
-| "How many requests/sec can my server handle?" | Regular mode: `pywrkr url -c 100 -d 30` |
-| "Can my server handle 500 concurrent users?" | User simulation: `pywrkr url -u 500 -d 60` |
-| "What happens during a traffic spike?" | User sim + ramp-up: `pywrkr url -u 1000 -d 120 --ramp-up 10` |
-| "What's the experience like for real users?" | User sim + think time: `pywrkr url -u 200 -d 300 --think-time 1.5` |
+Full details: [load modes: virtual users](https://github.com/kurok/pywrkr/blob/main/docs/load-modes.md#virtual-users).

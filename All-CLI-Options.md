@@ -1,171 +1,158 @@
 # All CLI Options
 
-Complete reference of every pywrkr command-line option (pywrkr 4.0). `pywrkr --help` prints the same list.
+Every option on one page, one line each. Defaults, allowed values and conflicts are in the [CLI reference](https://github.com/kurok/pywrkr/blob/main/docs/cli-reference.md).
 
-## Basic options
+```bash
+pywrkr URL [options]
+```
 
-| Flag | Long form | Default | Description |
-|------|-----------|---------|-------------|
-| | `url` | — | The URL to test. `ws://` / `wss://` switches to [WebSocket mode](HTTP2-and-WebSockets). Optional with `--scenario` if the scenario has a `base_url` |
-| `-c` | `--connections` | 10 | Concurrent connections (HTTP/2: concurrent streams; WebSocket: concurrent sockets) |
-| `-d` | `--duration` | 10 | Test duration in seconds. Cannot be combined with `-n` |
-| `-n` | `--num-requests` | — | Send exactly N requests (ab-style). Cannot be combined with `-d` |
-| `-t` | `--threads` | 4 | Number of worker groups |
-| `-m` | `--method` | GET | HTTP method |
-| | `--timeout` | 30 | Total time allowed per request, in seconds |
+## Load
 
-## Request options
+| Option | What it does |
+|--------|--------------|
+| `-c`, `--connections` | Concurrent connections (default 10) |
+| `-d`, `--duration` | Test length in seconds (default 10) |
+| `-n`, `--num-requests` | Send exactly this many requests instead of using `-d` |
+| `-t`, `--threads` | Worker groups (default 4) |
+| `--timeout` | Seconds per request (default 30) |
+| `-u`, `--users` | Simulate this many virtual users; needs `-d` |
+| `--ramp-up` | Seconds to start all users (default 0) |
+| `--think-time` | Pause between a user's requests (default 1.0; also used by scenarios) |
+| `--think-jitter` | Randomness of the pause, 0 to 1 (default 0.5) |
+| `--rate` | Target requests per second |
+| `--rate-ramp` | Ramp the rate from `--rate` to this value |
+| `--traffic-profile` | Shape the rate: `sine`, `step`, `sawtooth`, `square`, `spike`, `business-hours`, `csv:FILE` |
+| `--fail-on-rate` | Fail when the achieved rate is below this percent of the target |
+| `--url-file` | Test each URL in a file, one after another |
 
-| Flag | Long form | Description |
-|------|-----------|-------------|
-| `-H` | `--header` | Custom header, e.g. `-H "Content-Type: application/json"`. Repeatable |
-| `-b` | `--body` | Request body string |
-| `-p` | `--post-file` | Read request body from a file |
-| `-A` | `--basic-auth` | Basic auth as `user:password`. A value without `:` is refused; the password may be empty (`user:`) |
-| `-C` | `--cookie` | Cookie as `name=value`, always sent. Repeatable |
-| | `--no-session-cookies` | Ignore `Set-Cookie`. By default each virtual user keeps its own cookie jar |
-| `-k` | `--keepalive` | Enable HTTP keep-alive (default: on) |
-| | `--no-keepalive` | Disable keep-alive. Last flag wins |
-| | `--follow-redirects` | Follow 3xx instead of measuring them (default: off, as in wrk/ab) |
-| | `--http2` | Use the HTTP/2 backend (needs `pywrkr[http2]`) |
-| | `--no-read-body` | Release the connection without reading the body. Opt-in: latency then excludes receiving the body |
-| `-l` | `--verify-length` | Check that all responses have the same Content-Length |
-| `-R` | `--random-param` | Add a unique `_cb=<uuid>` query parameter to each request (bypass caches) |
-| | `--ssl-verify` | Verify TLS certificates (default: off; or `PYWRKR_SSL_VERIFY=1`) |
-| | `--ca-bundle` | CA bundle for verification (or `PYWRKR_CA_BUNDLE`) |
+## Autofind
 
-## User simulation options
+| Option | What it does |
+|--------|--------------|
+| `--autofind` | Raise users step by step to find the limit |
+| `--start-users` | First step (default 10) |
+| `--max-users` | Upper limit (default 10000) |
+| `--step-multiplier` | Growth per step (default 2.0) |
+| `--step-duration` | Seconds per step (default 30) |
+| `--max-p95` | Fail a step above this p95, in seconds (default 5.0) |
+| `--max-error-rate` | Fail a step above this error percent (default 1.0) |
 
-| Flag | Long form | Default | Description |
-|------|-----------|---------|-------------|
-| `-u` | `--users` | — | Number of virtual users (enables user simulation mode) |
-| | `--ramp-up` | 0 | Seconds to gradually start all users (WebSocket: stagger handshakes) |
-| | `--think-time` | 1.0 | Pause between requests per user (seconds) |
-| | `--think-jitter` | 0.5 | Randomness of think time (0 = exact, 0.5 = ±50%) |
+## Request
 
-## Scenario options
+| Option | What it does |
+|--------|--------------|
+| `-m`, `--method` | HTTP method (default GET) |
+| `-H`, `--header` | Add a header; `@FILE` reads them from a file |
+| `-b`, `--body` | Request body |
+| `-p`, `--post-file` | Request body from a file |
+| `-A`, `--basic-auth` | `user:pass`; `@FILE` reads it from a file |
+| `-C`, `--cookie` | Send a cookie; `@FILE` reads them from a file |
+| `--no-session-cookies` | Ignore cookies that the server sets |
+| `-R`, `--random-param` | Add a unique parameter to skip caches |
 
-| Flag | Long form | Description |
-|------|-----------|-------------|
-| | `--scenario` | JSON or YAML scenario file for multi-step flows. See [Scenarios and Test Data](Scenarios-and-Test-Data) |
-| | `--data` | Attach a CSV/JSON data set as `NAME=FILE`, used as `${NAME.column}`. Repeatable. Requires `--scenario` |
-| | `--data-strategy` | `NAME=STRATEGY`: `loop` (default), `sequential`, `random`, `unique`. Repeatable |
+## Connection and TLS
 
-## Rate limiting options
+| Option | What it does |
+|--------|--------------|
+| `-k`, `--keepalive` | Reuse connections (default on) |
+| `--no-keepalive` | New connection for each request |
+| `--http2` | Use HTTP/2 (needs the `http2` extra) |
+| `--follow-redirects` | Follow 3xx answers (default off) |
+| `--no-read-body` | Do not read the response body |
+| `-l`, `--verify-length` | Check that all responses have the same length |
+| `--ssl-verify` | Check server certificates (default off) |
+| `--ca-bundle` | Check certificates with this CA file |
+| `--allow-insecure-credentials` | Lab only: send credentials without certificate checks |
 
-| Flag | Long form | Description |
-|------|-----------|-------------|
-| | `--rate` | Target requests per second |
-| | `--rate-ramp` | End rate for a linear ramp (from `--rate` to this value) |
-| | `--traffic-profile` | `sine`, `step`, `sawtooth`, `square`, `spike`, `business-hours`, or `csv:file.csv`. Requires `--rate`. See [Traffic Profiles](Traffic-Profiles) |
+## Scenarios and data
 
-## Autofind options
+| Option | What it does |
+|--------|--------------|
+| `--scenario` | Multi-step test from a JSON or YAML file |
+| `--data` | Add a data set, `NAME=FILE` |
+| `--data-strategy` | How rows are used: `loop`, `sequential`, `random`, `unique` |
 
-| Flag | Long form | Default | Description |
-|------|-----------|---------|-------------|
-| | `--autofind` | — | Enable auto-ramping mode |
-| | `--start-users` | 10 | Starting number of users |
-| | `--max-users` | 10000 | Maximum users to try |
-| | `--step-duration` | 30 | Duration of each step (seconds) |
-| | `--step-multiplier` | 2.0 | Multiply users by this each step |
-| | `--max-error-rate` | 1.0 | Fail a step if error rate exceeds this % |
-| | `--max-p95` | 5.0 | Fail a step if p95 latency exceeds this (seconds) |
+## Output
 
-## Output options
+| Option | What it does |
+|--------|--------------|
+| `--json` | Save results as JSON |
+| `-e`, `--csv` | Save percentiles as CSV |
+| `-w`, `--html` | Print an HTML table |
+| `--html-report` | Save an HTML report with charts |
+| `--live` | Live dashboard (needs the `tui` extra) |
+| `--latency-breakdown` | Time per phase |
+| `-v`, `--verbosity` | 0 to 4; 3 and 4 log each request |
 
-| Flag | Long form | Description |
-|------|-----------|-------------|
-| `-v` | `--verbosity` | 0 or 1 = quiet (default 0), 2 = warnings, 3 = status codes, 4 = headers + body info. Other values are refused |
-| `-e` | `--csv` | Save CSV percentile table to file |
-| `-w` | `--html` | Print results as an HTML table |
-| | `--json` | Save JSON results to file |
-| | `--html-report` | HTML report with charts, in one file that also works offline |
-| | `--live` | Live TUI dashboard (requires `pywrkr[tui]`) |
-| | `--latency-breakdown` | Per-phase latency (DNS, connect, TLS, TTFB, transfer) |
+## Pass or fail
 
-## Threshold and regression options
+| Option | What it does |
+|--------|--------------|
+| `--threshold`, `--th` | Rule such as `'p95 < 300ms'`; exit 2 when broken |
+| `--baseline` | Compare with earlier results |
+| `--save-baseline` | Save this run as a future baseline |
+| `--fail-on` | Rule on the change, such as `'p95 > +10%'`; exit 3 |
+| `--strict-config` | Fail when the baseline used a different load |
+| `--compare-format` | `table`, `markdown` or `json` |
 
-| Flag | Long form | Description |
-|------|-----------|-------------|
-| | `--threshold` / `--th` | Absolute check, e.g. `"p95 < 300ms"` or `"step:login p95 < 200ms"`. Exit 2 on breach. Repeatable |
-| | `--baseline` | Compare with earlier `--json` results (file, or a glob to average). With `--url-file`: one file, compared per endpoint |
-| | `--save-baseline` | Write this run's results for a later `--baseline`. Skipped when the run was interrupted or failed. Must not be the same file as `--baseline` or `--json` |
-| | `--fail-on` | Regression rule on the delta, e.g. `"p95 > +10%"`. Exit 3 when one fires or cannot be evaluated. Repeatable |
-| | `--strict-config` | Exit 1 instead of warning when the baseline used a different load shape |
-| | `--compare-format` | `table` (default), `markdown`, `json` |
+## Monitoring
 
-See [SLO Thresholds for CI](SLO-Thresholds-for-CI) and [Regression Testing](Regression-Testing).
+| Option | What it does |
+|--------|--------------|
+| `--tag` | Label the run, `key=value` |
+| `--otel-endpoint` | Send metrics to an OpenTelemetry collector |
+| `--prom-remote-write` | Send metrics to a Prometheus Pushgateway |
+| `--export-interval` | Also send metrics every N seconds during the run |
 
-## Multi-URL options
+## Distributed
 
-| Flag | Long form | Description |
-|------|-----------|-------------|
-| | `--url-file` | File with one URL per line (optional `METHOD` prefix), tested one after another |
+| Option | What it does |
+|--------|--------------|
+| `--master` | Run the master |
+| `--expect-workers` | Number of workers to wait for |
+| `--bind` | Master listen address (default 0.0.0.0) |
+| `--port` | Master port (default 9220) |
+| `--worker` | Run a worker, `HOST:PORT` of the master |
+| `--worker-secret` | Shared secret |
+| `--worker-wait-timeout` | Seconds the master waits for workers (default 300) |
+| `--allow-partial` | Accept a run where some workers returned nothing |
 
-## Monitoring options
+## WebSocket (`ws://`, `wss://`)
 
-| Flag | Long form | Description |
-|------|-----------|-------------|
-| | `--tag` | Metadata tag as `key=value`. Repeatable |
-| | `--otel-endpoint` | OpenTelemetry collector (OTLP/HTTP) base URL or full metrics endpoint |
-| | `--prom-remote-write` | Prometheus Pushgateway URL |
-| | `--export-interval` | Stream snapshots every N seconds instead of only at the end |
-
-## WebSocket options
-
-Used with a `ws://` or `wss://` target. See [HTTP/2 and WebSockets](HTTP2-and-WebSockets).
-
-| Long form | Default | Description |
-|-----------|---------|-------------|
-| `--ws-message` | — | Payload to send; repeat to cycle several. Without it the run connects and listens |
-| `--ws-message-interval` | 1.0 | Seconds between sends on one socket; 0 = as fast as possible |
-| `--ws-expect-reply` | off | Wait for a reply and report round-trip latency |
-| `--ws-reply-timeout` | `--timeout` | How long to wait for that reply |
-| `--ws-subprotocol` | — | `Sec-WebSocket-Protocol` to offer. Repeatable |
-| `--ws-ping-interval` | off | Ping every N seconds to keep idle sockets alive |
-| `--ws-max-message-size` | 4194304 | Reject frames larger than this (bytes) |
-| `--ws-close-timeout` | 5.0 | Seconds to wait for the peer's close frame |
-| `--ws-reconnect` | off | Reopen a socket the server closed |
-| `--ws-reconnect-delay` | 1.0 | Pause before reconnecting |
-
-## Distributed mode
-
-See [Distributed Testing](Distributed-Testing).
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--master` | — | Run as master |
-| `--expect-workers N` | (required with `--master`) | Number of workers to wait for |
-| `--bind HOST` | 0.0.0.0 | Master bind address. Non-loopback needs `--worker-secret` |
-| `--port PORT` | 9220 | Master/worker port |
-| `--worker HOST:PORT` | — | Run as worker, connecting to the master |
-| `--worker-secret SECRET` | — | Shared HMAC secret (or `PYWRKR_WORKER_SECRET`). Required off localhost |
-| `--worker-wait-timeout SECONDS` | 300 | How long the master waits for workers (or `PYWRKR_WORKER_WAIT_TIMEOUT`) |
-| `--allow-partial` | off | Accept a run where some workers never reported |
+| Option | What it does |
+|--------|--------------|
+| `--ws-message` | Text to send; repeat for more |
+| `--ws-message-interval` | Seconds between sends (default 1.0) |
+| `--ws-expect-reply` | Measure the reply time |
+| `--ws-reply-timeout` | Seconds to wait for a reply (default `--timeout`) |
+| `--ws-subprotocol` | Offer a subprotocol |
+| `--ws-ping-interval` | Send pings every N seconds |
+| `--ws-max-message-size` | Largest frame in bytes (default 4194304) |
+| `--ws-close-timeout` | Seconds to wait for the close reply (default 5.0) |
+| `--ws-reconnect` | Reopen closed sockets |
+| `--ws-reconnect-delay` | Seconds to wait after a failed handshake (default 1.0) |
 
 ## Subcommands
 
-| Command | What it does |
-|---------|--------------|
-| `pywrkr har-import FILE` | Turn a browser HAR recording into a scenario or URL file. See [Importing HAR and OpenAPI](Importing-HAR-and-OpenAPI) |
-| `pywrkr openapi-import SPEC` | Turn an OpenAPI 3.0/3.1 spec (file or URL) into a scenario |
-| `pywrkr compare BASELINE CURRENT` | Compare two `--json` result files, with `--fail-on` rules |
-| `pywrkr summary RESULTS` | Render a Markdown report with thresholds and baseline verdict (what the GitHub Action uses) |
+| Command | What it does | Its options |
+|---------|--------------|-------------|
+| `pywrkr compare BASELINE CURRENT` | Compare two JSON result files | `--fail-on`, `--format`, `--strict-config` |
+| `pywrkr summary RESULTS` | Markdown report from a result file | `--threshold`, `--th`, `--baseline`, `--fail-on`, `--title`, `--target`, `--marker`, `-o`, `--output`, `--github-output` |
+| `pywrkr har-import FILE` | Browser recording to scenario | `-o`, `--output`, `--format`, `--name`, `--include-static`, `--domain`, `--include`, `--exclude`, `--preserve-headers`, `--skip-headers`, `--keep-header`, `--no-think-time`, `--think-time-multiplier`, `--assert-status` |
+| `pywrkr openapi-import SPEC` | OpenAPI document to scenario | `-o`, `--output`, `--format`, `--name`, `--method`, `--include`, `--exclude`, `--tag`, `--tag-filter`, `--base-url`, `--assert-status`, `--think-time`, `--timeout`, `--ssl-verify`, `--ca-bundle`, `--allow-insecure-credentials` |
 
-Each subcommand has its own `--help`.
+Run `pywrkr <command> --help` for each.
 
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
-| 0 | Success: the test completed and all checks passed |
-| 1 | The run failed: every request failed, a worker crashed, an output file could not be written, distributed workers were missing, and similar |
-| 2 | A `--threshold` was breached (also when the metric was never measured), or `--autofind` found no load that works |
-| 3 | Regression: a `--fail-on` rule fired or could not be evaluated |
-| 4 | The benchmark was fine, but the OpenTelemetry/Prometheus export failed |
-| 64 | The command is wrong: a bad flag, value, threshold or rule, or a missing or invalid file. Nothing was sent |
-| 130 | Interrupted (Ctrl-C or SIGTERM). The report and files are still written, marked `interrupted` |
+| 0 | Success |
+| 1 | The run failed |
+| 2 | A threshold was broken, or autofind found no load that works |
+| 3 | A `--fail-on` rule fired or could not be checked |
+| 4 | Only the metrics export failed |
+| 64 | The command or a file it names is wrong |
+| 130 | Stopped by Ctrl-C or SIGTERM |
 
-If several apply, the order is 2, then 3, then 1, then 4. Codes 64 and 130 always win.
-
-In CI this means: **2 or 3** = the server is too slow, **64** = fix the command, **1** = look at the run. Full details: [README — Exit codes](https://github.com/kurok/pywrkr#exit-codes).
+Details: [Exit codes](https://github.com/kurok/pywrkr/blob/main/docs/cli-reference.md#exit-codes).

@@ -1,10 +1,14 @@
 # Scenarios and Test Data
 
-Hitting one URL over and over tells you little about a real user journey. A **scenario** is a JSON or YAML file listing steps that every virtual user replays in a loop: log in, grab the token, call the API with it.
+Hitting one URL again and again tells you little about a real user journey. A **scenario** is a JSON or YAML file with a list of steps. Every virtual user runs the steps in a loop: log in, take the token, call the API with it.
 
-## A first scenario
+The full reference is [docs/scenarios.md](https://github.com/kurok/pywrkr/blob/main/docs/scenarios.md).
+
+## Your first scenario
 
 YAML files need the `yaml` extra (`pip install "pywrkr[yaml]"`). JSON works without it.
+
+Save this as `flow.yaml`:
 
 ```yaml
 name: Login and read profile
@@ -12,10 +16,10 @@ steps:
   - name: login
     method: POST
     path: /auth/login
-    body: '{"user": "demo", "pass": "demo"}'
+    body: {"user": "demo", "pass": "demo"}
     extract:
       token:
-        json: "$.access_token"      # pull a value out of the response
+        json: "$.access_token"      # take a value from the response
   - name: get-profile
     path: /me
     headers:
@@ -24,96 +28,119 @@ steps:
 ```
 
 ```bash
-pywrkr --scenario flow.yaml -u 100 -d 60 http://localhost:8080
+pywrkr http://localhost:8080 --scenario flow.yaml -u 10 -c 10 -d 60
 ```
 
-The host comes from the URL on the command line, or from a `base_url` in the scenario when no URL is given.
+`-u 10` is 10 virtual users. `-c 10` gives each one a connection. The report ends with a row per step:
 
-## Extracting values
+```text
+  PER-STEP BREAKDOWN
+    Step            Count   Errors      Req/s         p50         p95         p99         Max
+    -----------  --------  -------  ---------  ----------  ----------  ----------  ----------
+    login               4        0        1.3    909.00us      1.23ms      1.23ms      1.23ms
+    get-profile         2        0        0.7    519.00us    525.00us    525.00us    525.00us
+```
+
+Things that often surprise people:
+
+- Each user waits about **1 second after every step** unless you say otherwise. Use `--think-time 0` for no waiting.
+- Only the host and port of the URL are used. If your API lives under `/v1`, write `/v1/...` in each `path`.
+- A misspelled key is ignored without a warning.
+- For an `https` target with an `Authorization` header, add `--ssl-verify`.
+
+## Taking values from a response
 
 An `extract` rule names one source:
 
 | Source | Example | Takes |
 |--------|---------|-------|
-| `json` | `$.data.items[0].id` | A value from the JSON body (simple dotted paths, no wildcards or filters) |
-| `header` | `X-Session-Id` | A response header |
-| `regex` | `name="csrf" value="([^"]+)"` | Capture group 1 from the body |
+| `json` | `$.data.items[0].id` | A value from the JSON body |
+| `header` | `X-Session-Id` | A response header (match the server's capitalisation) |
+| `regex` | `name="csrf" value="([^"]+)"` | The first group of a match in the body |
 
-Use the value as `${name}` in a step's path, headers or body. Each virtual user has its own variables, reset at the start of every iteration.
+Use the value as `${name}` in a later step's path, headers or body. Each user has its own values, cleared at the start of every loop.
 
-If extraction fails, the rest of the iteration is skipped by default. Set `on_extract_failure: continue` or `on_template_error: keep_literal` at the top of the scenario to change that.
+If a value is missing, the rest of that loop is skipped. You can change this with `on_extract_failure: continue`.
 
 ## Checking responses
 
-Status codes alone let a test pass while the API returns garbage. Each step can assert more:
+A status code alone can hide wrong data. Add checks to a step:
 
 ```yaml
     assert_status: 200
     assert_body_contains: "email"
-    assert_json: { "$.id": 42, "$.email": "*" }   # "*" = must exist
-    assert_header: { Content-Type: { regex: "^application/json" } }
+    assert_json: {"$.id": 42, "$.email": "*"}   # "*" = must exist
+    assert_header: {Content-Type: {regex: "^application/json"}}
     assert_max_latency: 500ms
 ```
 
-A failed assertion counts the request as one error, and each broken rule shows up by name in the error breakdown.
+A failed check counts the request as one error, and the error list names the broken rule. Note that a 4xx status is always an error, even if you assert it.
 
-## Per-step results
+## Different data for each user
 
-Scenario runs report every step separately (count, errors, req/s, p50/p95/p99), because an overall p95 blends fast and slow steps. You can also gate on one step: `--threshold "step:get-profile p95 < 200ms"`.
+Identical requests make caches look great and databases look idle. Put your test users in `users.csv`:
 
-Give your steps a `name`. A step without one is called `METHOD /path`, with query values hidden (`GET /search?q=<redacted>`), which is awkward to type in a threshold.
-
-## Test data (feeders)
-
-Identical payloads make caches look great and databases look idle. Give each user its own row instead:
+```text
+username,password
+alice,s3cret-a
+bob,s3cret-b
+```
 
 ```yaml
 data:
   users:
-    file: users.csv          # header row = column names; or a JSON list of objects
-    strategy: unique         # loop | sequential | random | unique
+    file: users.csv
+    strategy: loop
 steps:
   - name: login
     method: POST
     path: /auth/login
-    body: '{"user": "${users.username}", "pass": "${users.password}"}'
+    body: {"user": "${users.username}", "pass": "${users.password}"}
 ```
 
-Or attach data from the command line: `--data users=users.csv --data-strategy users=unique`.
+Or attach the file from the command line: `--data users=users.csv --data-strategy users=random`.
 
 | Strategy | Behaviour |
 |----------|-----------|
-| `loop` (default) | Round-robin, wraps forever |
-| `sequential` | Round-robin; users stop when rows run out |
-| `random` | Random row each iteration |
-| `unique` | Each row used once in the whole run; pywrkr refuses to start if there are too few |
+| `loop` (default) | Rows in order, then again from the start |
+| `random` | A random row each time |
+| `sequential` | Each row once; users stop when rows run out |
+| `unique` | Like `sequential`, and the run is refused if there are too few rows |
 
-## Built-in generators
+`--data` uses `loop` unless you also give `--data-strategy`.
 
-No data file needed:
+## Generated values
+
+No file needed:
 
 | Function | Gives |
 |----------|-------|
 | `${uuid()}` | A random UUID |
-| `${randint(1,100)}` | A random integer (inclusive) |
-| `${randstr(12)}` | A random alphanumeric string |
-| `${counter()}` / `${counter(name)}` | A run-wide counter from 1 |
-| `${now()}` / `${now(unix)}` | ISO 8601 UTC time / epoch seconds |
+| `${randint(1,100)}` | A random whole number |
+| `${randstr(12)}` | A random string of letters and digits |
+| `${counter()}` or `${counter(orders)}` | 1, 2, 3, ... across all users |
+| `${now()}` or `${now(unix)}` | The current time |
 
 ## Cookies
 
-Each virtual user keeps its own cookie jar, so cookie-based logins work with no extra setup. Use `--no-session-cookies` to turn that off (for example when testing a CDN).
+Each virtual user keeps its own cookies, so cookie logins need no extra setup. `--no-session-cookies` turns this off. `session: fresh_per_iteration` in the file makes every loop a new visitor.
 
 ## WebSocket steps
 
-A scenario can mix HTTP steps with `ws:` steps. See [HTTP/2 and WebSockets](HTTP2-and-WebSockets).
+A scenario can mix HTTP steps with `ws:` steps. See [HTTP/2 and WebSockets](HTTP2-and-WebSockets). Note that `assert_*` checks do not run on `ws:` steps.
+
+## Limits for one step
+
+```bash
+pywrkr http://localhost:8080 --scenario flow.yaml -u 10 -c 10 -d 60 --threshold "step:get-profile p95 < 200ms"
+```
+
+Give each step a `name`. A step without one is called like `Step 2: GET /me`.
 
 ## Examples
 
-- [`scenario-correlation.json`](https://github.com/kurok/pywrkr/blob/main/examples/scenario-correlation.json) — extract and reuse a token
-- [`scenario-data-driven.json`](https://github.com/kurok/pywrkr/blob/main/examples/scenario-data-driven.json) + [`users.csv`](https://github.com/kurok/pywrkr/blob/main/examples/users.csv) — feeders
-- [`scenario-cookie-session.json`](https://github.com/kurok/pywrkr/blob/main/examples/scenario-cookie-session.json) — cookie sessions
+- [scenario-correlation.json](https://github.com/kurok/pywrkr/blob/main/examples/scenario-correlation.json): take a token and reuse it
+- [scenario-data-driven.json](https://github.com/kurok/pywrkr/blob/main/examples/scenario-data-driven.json) with [users.csv](https://github.com/kurok/pywrkr/blob/main/examples/users.csv): test data
+- [scenario-cookie-session.json](https://github.com/kurok/pywrkr/blob/main/examples/scenario-cookie-session.json): cookie login
 
-Don't want to write a scenario by hand? [Generate one from a HAR or OpenAPI file](Importing-HAR-and-OpenAPI).
-
-Full reference: [README — Scripted Scenarios](https://github.com/kurok/pywrkr#scripted-scenarios).
+Do not want to write a scenario by hand? [Generate one from a HAR or OpenAPI file](Importing-HAR-and-OpenAPI).

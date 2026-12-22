@@ -1,90 +1,82 @@
 # Your First Test
 
-Let's run your very first benchmark. It takes about 30 seconds.
+Run your first benchmark and read the result. It takes about a minute.
 
-## Step 1: Pick a URL to test
+## 1. Pick a server
 
-You need a running web server to test against. For example:
-- Your local development server: `http://localhost:8080`
-- A staging environment: `http://staging.example.com`
+Use a server that you own or may test, for example your app on `http://localhost:8080/`. Do not load other people's sites.
 
-> **Important:** Only test servers you own or have permission to test. Don't benchmark other people's websites!
-
-## Step 2: Run the test
+## 2. Run the test
 
 ```bash
 pywrkr http://localhost:8080/
 ```
 
-That's it! This will:
-- Open **10 connections** to your server (the default)
-- Send requests as fast as possible for **10 seconds** (the default)
-- Show you the results
+This opens 10 connections and sends requests as fast as it can for 10 seconds.
 
-## Step 3: Read the results
+## 3. Read the result
 
-You'll see something like this:
+The report looks like this (shortened; a 5 second run with `-d 5` against a small local server):
 
-```
+```text
 ======================================================================
   BENCHMARK RESULTS
 ======================================================================
-  Target:            http://localhost:8080/
-  Mode:              10.0s duration
-  Duration:          10.05s
+
+  Target:            http://127.0.0.1:18473/
+  Mode:              5.0s duration
+  Duration:          5.01s
   Connections:       10
   Keep-Alive:        yes
-  Total Requests:    5,230
+  Total Requests:    4,510
   Total Errors:      0
-  HTTP Versions:     1.1: 5,230
-  Success Rate:      100.00% (5,230/5,230)
-  Requests/sec:      520.40
-  Transfer/sec:      1.23MB/s
-  Total Transfer:    12.35MB
+  HTTP Versions:     1.1: 4,510
+  Success Rate:      100.00% (4,510/4,510)
+  Requests/sec:      900.43
+  Transfer/sec:      10.55KB/s
+  Total Transfer:    52.85KB
 
 ======================================================================
   LATENCY STATISTICS
 ======================================================================
-    Min:            1.20ms
-    Max:          150.00ms
-    Mean:          19.00ms
-    Median:        15.00ms
-    Stdev:         12.00ms
+    Min:            10.22ms
+    Max:            12.36ms
+    Mean:           11.10ms
+    Median:         11.24ms
+    Stdev:         349.41us
 
   Latency Percentiles:
-    p50            15.00ms
-    p75            22.00ms
-    p90            35.00ms
-    p95            45.00ms
-    p99            98.00ms
+    p50          11.24ms
+    p75          11.31ms
+    p90          11.38ms
+    p95          11.46ms
+    p99          11.72ms
+    p99.9        12.16ms
 ```
 
-The full output also has a latency histogram, the status codes and a requests-per-second timeline.
+Below that you also get a latency histogram, the status codes and a requests-per-second timeline.
 
-### What does this mean?
+| Line | Meaning |
+|------|---------|
+| `Total Requests` | How many requests were sent |
+| `Total Errors` | How many failed |
+| `Requests/sec` | How many requests the server answered each second |
+| `Mean` | The average time for one request |
+| `p95` | 95% of requests were faster than this |
+| `p99` | 99% of requests were faster than this |
 
-| Line | What it tells you |
-|------|-------------------|
-| **Total Requests: 5,230** | Your server handled 5,230 requests in 10 seconds |
-| **Total Errors: 0** | No requests failed — that's great! |
-| **Requests/sec: 520.40** | Your server handled ~520 requests every second |
-| **Mean: 19.00ms** | On average, each request took 19 milliseconds |
-| **p95: 45.00ms** | 95% of requests were faster than 45ms |
-| **p99: 98.00ms** | 99% of requests were faster than 98ms |
+**Look at p95 first.** It shows what almost all your users experience. The average hides slow requests.
 
-### What are percentiles?
+## Stop early
 
-Imagine you sorted all your requests from fastest to slowest:
-- **p50 (median)** — the request in the middle. Half were faster, half were slower.
-- **p95** — only 5% of requests were slower than this. This is what most of your users experience.
-- **p99** — only 1% of requests were slower. This catches the "worst case" outliers.
+Press Ctrl-C once. pywrkr prints the report for what it measured and exits with code 130.
 
-**p95 is usually the most important number.** It tells you what the experience is like for almost all your users.
+## Test an HTTPS server
 
-## Stopping early
+pywrkr does not check the server's certificate unless you ask. It prints a `NOTE` to remind you. To check it:
 
-Press Ctrl-C once. pywrkr stops, prints the report for what it measured so far, and exits with code 130.
+```bash
+pywrkr https://api.example.com/ --ssl-verify
+```
 
-## Next steps
-
-Now that you've run your first test, check out [Basic Examples](Basic-Examples) for more things you can do!
+Next: [Basic Examples](Basic-Examples).

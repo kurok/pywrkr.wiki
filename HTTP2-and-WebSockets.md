@@ -1,73 +1,93 @@
 # HTTP/2 and WebSockets
 
+How to load test HTTP/2 servers and WebSocket servers. The full reference is [protocols.md](https://github.com/kurok/pywrkr/blob/main/docs/protocols.md).
+
 ## HTTP/2
 
-Most CDNs, load balancers and proxies speak HTTP/2, and they behave differently under it: many requests share one connection. To test them the way browsers hit them:
+Install the extra, then add `--http2`:
 
 ```bash
 pip install "pywrkr[http2]"
-pywrkr --http2 -c 100 -d 30 https://edge.example.com/
+pywrkr https://api.example.com/ --http2 -c 100 -d 30
 ```
+
+Check which protocol you really got. The report has this block:
+
+```text
+  NEGOTIATED PROTOCOL
+    HTTP/1.1:         20 (100.0%)
+
+    WARNING: 20 request(s) did not use HTTP/2. The server offered HTTP/1.1;
+             these numbers are not HTTP/2 numbers.
+```
+
+If you see the warning, the server does not offer HTTP/2 on that URL.
 
 Things to know:
 
-- **`-c` means concurrent streams, not connections.** `-c 100` keeps 100 requests in flight over far fewer sockets. Keep that in mind when comparing with an HTTP/1.1 run.
-- **The protocol is reported, not assumed.** Over `https://` the server picks via ALPN; if it only offers HTTP/1.1 you'll see that in the "NEGOTIATED PROTOCOL" block (and `http_versions` in JSON). Over `http://` pywrkr speaks HTTP/2 directly (h2c); a server that can't will fail the requests.
-- **`--latency-breakdown` shows less.** DNS, TCP and TLS phases aren't available on this backend, so they're left out rather than shown as zero.
-- Everything else — users, rate limits, profiles, scenarios, thresholds, baselines, distributed mode — works the same. Every distributed worker needs the extra installed.
+- `-c 100` means 100 requests in flight, over far fewer connections than with HTTP/1.1.
+- With an `http://` URL pywrkr speaks HTTP/2 directly (h2c). If the server cannot, the requests fail.
+- `--latency-breakdown` shows only TTFB, Transfer and Total.
+- WebSocket steps in a scenario do not work with `--http2`.
 
 ## WebSockets
 
-Give pywrkr a `ws://` or `wss://` URL and it switches to WebSocket mode. `-c` is the number of open sockets, `-d` how long to keep them, `--ramp-up` spreads out the handshakes.
+Use a `ws://` or `wss://` URL. `-c` is the number of open sockets, `-d` how long to keep them.
+
+Send one message per second on each socket and time the replies:
 
 ```bash
-# 500 sockets, one message per second each, measuring round-trip time
-pywrkr wss://ws.example.com/feed -c 500 -d 60 \
-       --ws-message '{"op":"ping"}' --ws-message-interval 1 --ws-expect-reply
+pywrkr ws://localhost:8080/ws -c 5 -d 3 --ws-message ping --ws-message-interval 0.5 --ws-expect-reply
+```
 
-# Connection storm: open 1000 sockets over 30 s and hold them for 5 minutes
+You should see something like:
+
+```text
+  Connections Opened:  5
+  Connections Failed:  0
+  Connections Dropped: 0
+  Messages Sent:       30 (10.00/s)
+  Messages Received:   30 (10.00/s)
+  Round-trip latency: min 88.83us · mean 166.37us · p50 160.67us · p95 227.62us · p99 265.71us · max 265.71us
+```
+
+Open 1000 sockets over 30 seconds and just hold them:
+
+```bash
 pywrkr wss://ws.example.com/feed -c 1000 -d 300 --ramp-up 30
 ```
 
-**Which latency is reported?**
+Which time is "the latency"?
 
-- With `--ws-expect-reply`: the **message round-trip time**. Thresholds like `p95 < 100ms` apply to it.
-- Without it: the **handshake** time.
+- With `--ws-expect-reply`: the time from sending a message to its reply.
+- Without it: the time to open the connection (handshake).
 
-Both are always shown separately as well. `--json` gets a `websocket` block with connections opened/failed/dropped, messages sent/received, reply timeouts and close codes.
+Useful options:
 
-Main options (full list in [All CLI Options](All-CLI-Options#websocket-options)):
+| Option | What it does |
+|--------|--------------|
+| `--ws-message TEXT` | Message to send. Repeat for several. Without it, only connect and listen. |
+| `--ws-message-interval 1` | Seconds between messages on one socket. |
+| `--ws-expect-reply` | Wait for a reply to each message. |
+| `--ws-subprotocol NAME` | Offer a subprotocol. |
+| `--ws-ping-interval 20` | Send pings on idle sockets. |
+| `--ws-reconnect` | Reopen sockets that close. A server that closes at once causes a tight loop. |
+| `-H "Name: value"` | Header for the handshake. |
 
-| Option | Default | Does |
-|--------|---------|------|
-| `--ws-message TEXT` | — | Message to send; repeat to cycle several. None = connect and listen |
-| `--ws-message-interval S` | 1.0 | Seconds between messages per socket |
-| `--ws-expect-reply` | off | Time the reply to each message |
-| `--ws-subprotocol NAME` | — | Subprotocol to offer |
-| `--ws-ping-interval S` | off | Keep idle sockets alive |
-| `--ws-reconnect` | off | Reopen sockets the server closes |
+`-A` is accepted but not sent to a WebSocket target. Put the `Authorization` header in with `-H` instead.
 
-`wss://` uses the same TLS options as `https://` (`--ssl-verify`, `--ca-bundle`). Sockets are always closed cleanly, also on Ctrl-C (exit code 130). If no socket could be opened at all, the run exits 1.
+If something goes wrong:
 
-### WebSocket steps in a scenario
+| You see | Meaning |
+|---------|---------|
+| `ws_handshake_404` | The server answered 404. Check the path. |
+| `ws_handshake_401` or `403` | Authentication is missing or wrong. |
+| `ws_handshake_302` | The URL redirects. Use the final URL. |
+| `ws_reply_timeout` | No reply in time. Raise `--ws-reply-timeout`. |
+| `ws_closed_by_peer` | The server closed the socket. |
 
-A scenario can log in over HTTP and then open a socket with the same cookies and variables:
+If no socket can be opened, pywrkr exits 1.
 
-```json
-{
-  "steps": [
-    {"name": "login", "path": "/api/login", "method": "POST",
-     "extract": {"token": {"json": "$.token"}}},
-    {"name": "subscribe", "ws": "wss://ws.example.com/feed?auth=${token}",
-     "send": "{\"op\":\"subscribe\",\"channel\":\"orders\"}",
-     "expect_message_contains": "\"subscribed\"",
-     "hold": "30s"}
-  ]
-}
-```
+### Log in over HTTP, then open a socket
 
-The step's latency covers handshake + send + waiting for the expected message; `hold` time isn't counted. Example: [`scenario-websocket.json`](https://github.com/kurok/pywrkr/blob/main/examples/scenario-websocket.json).
-
-**Not supported yet:** a plain `ws://` target in distributed mode (mixed scenarios do work), Socket.IO/SockJS, gRPC and SSE.
-
-More detail: README — [HTTP/2](https://github.com/kurok/pywrkr#http2) and [WebSocket Benchmarking](https://github.com/kurok/pywrkr#websocket-benchmarking).
+A scenario can do both, with the same cookies and variables. See [Scenarios and Test Data](Scenarios-and-Test-Data) and [`scenario-websocket.json`](https://github.com/kurok/pywrkr/blob/main/examples/scenario-websocket.json).

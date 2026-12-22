@@ -1,149 +1,111 @@
 # Basic Examples
 
-Here are the most common things you'll want to do with pywrkr. Just copy and paste these commands.
+Copy, paste and change the URL. All options are on [All CLI Options](All-CLI-Options).
 
-## Change how many connections to use
-
-More connections = more load on your server. The default is 10.
+## Connections and duration
 
 ```bash
-# Light load: 5 connections
-pywrkr http://localhost:8080/ -c 5
-
-# Medium load: 100 connections
-pywrkr http://localhost:8080/ -c 100
-
-# Heavy load: 500 connections
-pywrkr http://localhost:8080/ -c 500
+# 100 connections for 30 seconds
+pywrkr http://localhost:8080/ -c 100 -d 30
 ```
 
-**How to choose?** Start small (10-50) and increase until you see errors or high latency. That's your server's limit.
+The defaults are 10 connections and 10 seconds. Start small and increase until you see errors or high latency.
 
-## Change how long the test runs
-
-The default is 10 seconds. For more accurate results, run longer.
+## An exact number of requests
 
 ```bash
-# Quick check: 5 seconds
-pywrkr http://localhost:8080/ -d 5
-
-# Standard test: 30 seconds
-pywrkr http://localhost:8080/ -d 30
-
-# Thorough test: 5 minutes (300 seconds)
-pywrkr http://localhost:8080/ -d 300
-```
-
-## Send an exact number of requests
-
-Instead of running for a set time, send exactly N requests and stop. This is useful when you want to compare "same workload, different configs."
-
-```bash
-# Send exactly 1,000 requests using 50 connections
 pywrkr http://localhost:8080/ -n 1000 -c 50
-
-# Send 10,000 requests using 100 connections
-pywrkr http://localhost:8080/ -n 10000 -c 100
 ```
 
-## Test a POST endpoint
+Use `-n` or `-d`, not both.
 
-By default, pywrkr sends GET requests. Here's how to send POST with a body:
+## Send a POST request
 
 ```bash
-# Simple POST with JSON body
 pywrkr http://localhost:8080/api/data -m POST \
-    -b '{"name": "test", "value": 42}' \
+    -b '{"name": "test"}' \
     -H "Content-Type: application/json"
 ```
 
-### POST with data from a file
-
-If your body is large, put it in a file:
+Read a large body from a file with `-p`:
 
 ```bash
-# Save your request body to a file
-echo '{"name": "test", "value": 42}' > body.json
-
-# Use the file
-pywrkr http://localhost:8080/api/data -m POST \
-    -p body.json \
+echo '{"name": "test"}' > body.json
+pywrkr http://localhost:8080/api/data -m POST -p body.json \
     -H "Content-Type: application/json"
 ```
 
-## Test with authentication
+## Headers, login and cookies
 
 ```bash
-# Basic HTTP auth (username:password)
-pywrkr http://localhost:8080/api/protected -A admin:secret123
-```
-
-The value needs a `:`. For an empty password, write `-A admin:`.
-
-## Test with custom headers
-
-```bash
-# Add an API key header
-pywrkr http://localhost:8080/api -H "Authorization: Bearer my-token-here"
-
-# Add multiple headers
-pywrkr http://localhost:8080/api \
-    -H "Authorization: Bearer my-token" \
-    -H "X-Custom-Header: some-value"
-```
-
-## Test with cookies
-
-```bash
-# Send a session cookie
-pywrkr http://localhost:8080/ -C "session=abc123"
-
-# Multiple cookies
+pywrkr http://localhost:8080/api -H "X-Request-Source: load-test"
+pywrkr http://localhost:8080/api -A admin:test-password
 pywrkr http://localhost:8080/ -C "session=abc123" -C "lang=en"
 ```
 
-## Bypass caches (cache-busting)
+`-A` needs a `:`. For an empty password write `-A admin:`.
 
-If your server has a cache (like a CDN), each request might return a cached response instead of hitting your actual server. Use `-R` to add a unique parameter to every request, so nothing gets cached.
+### Keep secrets off the command line
+
+Other users on the same machine can see command-line arguments. Put real passwords and tokens in a file or an environment variable.
 
 ```bash
-# Without -R: all requests hit the same cached URL
-# With -R: each request gets a unique URL like /api?_cb=abc123
+umask 077
+printf 'svc:%s\n' "$SERVICE_PASSWORD" > auth.txt
+pywrkr https://api.example.com/ -A @auth.txt --ssl-verify
+
+PYWRKR_HEADERS="Authorization: Bearer $API_TOKEN" \
+    pywrkr https://api.example.com/ --ssl-verify
+```
+
+`-H @FILE` and `-C @FILE` work the same way. `PYWRKR_BASIC_AUTH` and `PYWRKR_COOKIE` also exist.
+
+### Credentials over HTTPS need `--ssl-verify`
+
+If you send a password, a cookie or a token to an `https://` URL without `--ssl-verify`, pywrkr stops with exit code 64 and sends nothing. Add `--ssl-verify`. If your server has a private CA, use `--ca-bundle ca.pem`. Only for a lab server that you trust, use `--allow-insecure-credentials`.
+
+## Skip the cache
+
+`-R` adds a unique `_cb=...` parameter to each URL, so a cache cannot answer for your server.
+
+```bash
 pywrkr http://localhost:8080/api -R -c 100 -d 30
 ```
 
-## See detailed latency breakdown
-
-Want to know where the time is spent? DNS lookup? Connecting? Waiting for the server?
+## See where the time goes
 
 ```bash
-pywrkr https://example.com/ --latency-breakdown -d 10
+pywrkr http://localhost:8080/ -d 5 --latency-breakdown
 ```
 
-This shows time spent on each phase:
-- **DNS Lookup** — finding the server's IP address
-- **TCP Connect** — opening the connection
-- **TLS Handshake** — setting up encryption (HTTPS only)
-- **TTFB** — waiting for the server to respond
-- **Transfer** — downloading the response body
+The report gets an extra section (from a small local test server):
 
-## Combine options
+```text
+  LATENCY BREAKDOWN (averages)
+======================================================================
+    DNS Lookup:                 n/a
+    TCP Connect:             1.42us  (min=0.00us, max=1.02ms, p50=0.00us, p95=0.00us)
+    TLS Handshake:              n/a
+    TTFB:                   11.11ms  (min=10.15ms, max=12.96ms, p50=11.21ms, p95=11.70ms)
+    Transfer:                9.18us  (min=2.42us, max=198.33us, p50=8.88us, p95=18.58us)
+    Total:                  11.12ms  (min=10.16ms, max=12.97ms, p50=11.22ms, p95=11.71ms)
 
-You can mix and match everything:
+    New Connections:    10
+    Reused Connections: 4,470
+```
+
+TTFB is the time until the first byte of the answer. `TLS Handshake` shows `n/a` because the TLS time is part of `TCP Connect`.
+
+## Save the results
 
 ```bash
-# 200 connections, 60 seconds, POST with auth, save JSON results
-pywrkr http://localhost:8080/api/data \
-    -c 200 -d 60 \
-    -m POST -b '{"key": "val"}' \
-    -H "Content-Type: application/json" \
-    -A admin:secret \
-    --latency-breakdown \
-    --json results.json
+pywrkr http://localhost:8080/ -d 30 --json results.json --html-report report.html
 ```
+
+See [Output Formats](Output-Formats).
 
 ## Next steps
 
-- [Simulating Real Users](Simulating-Real-Users) — make tests look like real browsing
-- [Rate Limiting](Rate-Limiting) — control exactly how many requests per second
-- [Finding Server Limits](Finding-Server-Limits) — automatically find your server's capacity
+- [Simulating Real Users](Simulating-Real-Users)
+- [Rate Limiting](Rate-Limiting)
+- [Finding Server Limits](Finding-Server-Limits)

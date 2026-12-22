@@ -1,50 +1,52 @@
-# Welcome to pywrkr
+# pywrkr wiki
 
-**pywrkr** is a tool that helps you test how fast your website or API can handle traffic. Think of it like a stress test for your server.
+pywrkr tests how your website or API behaves under load. It sends many requests and then tells you:
 
-You send a bunch of requests to your server, and pywrkr tells you:
-- How many requests per second your server handled
-- How fast (or slow) each response was
-- Whether any requests failed
+- how many requests per second your server handled
+- how long the responses took
+- how many requests failed
 
-This wiki covers **pywrkr 4.0**. Coming from an older version? Read [Upgrading](Upgrading) first: several exit codes changed. The [README](https://github.com/kurok/pywrkr#readme) is the full reference; these pages are task-oriented how-tos.
+These pages are step-by-step guides for **pywrkr 5.0**. For every option and every detail, see the [reference documentation](https://github.com/kurok/pywrkr/blob/main/docs/README.md).
 
-## Quick Navigation
+New here? Start with [Installation](Installation), then [Your First Test](Your-First-Test). Coming from an older version? Read [Upgrading](Upgrading) first.
 
-### Getting started
+## Start
 
-| Page | What you'll learn |
-|------|-------------------|
-| [Installation](Installation) | How to install pywrkr (pip, extras, container image) |
-| [Your First Test](Your-First-Test) | Run your very first benchmark in 2 minutes |
-| [Basic Examples](Basic-Examples) | Common use cases with copy-paste commands |
-| [Upgrading](Upgrading) | What changed in 3.0 and 4.0, and what to check in your scripts |
+| Page | What you learn |
+|------|----------------|
+| [Installation](Installation) | Install with pip or use the container image |
+| [Your First Test](Your-First-Test) | Run a test and read the report |
+| [Basic Examples](Basic-Examples) | Commands for common cases |
+| [Upgrading](Upgrading) | What to check when you move to a new major version |
 
-### Shaping the load
+## Shape the load
 
-| Page | What you'll learn |
-|------|-------------------|
-| [Testing Multiple URLs](Testing-Multiple-URLs) | Test many endpoints at once from a file |
-| [Simulating Real Users](Simulating-Real-Users) | Make your test look like real people browsing |
-| [Scenarios and Test Data](Scenarios-and-Test-Data) | Multi-step flows: login, extract a token, use it; per-user data rows |
-| [Importing HAR and OpenAPI](Importing-HAR-and-OpenAPI) | Generate a scenario from a browser recording or an API spec |
-| [Rate Limiting](Rate-Limiting) | Control exactly how many requests per second to send |
-| [Traffic Profiles](Traffic-Profiles) | Shape traffic with sine waves, spikes, CSV replay, and more |
-| [HTTP/2 and WebSockets](HTTP2-and-WebSockets) | Test HTTP/2 edges and `ws://` / `wss://` endpoints |
-| [Finding Server Limits](Finding-Server-Limits) | Automatically discover your server's maximum capacity |
-| [Distributed Testing](Distributed-Testing) | Run tests from multiple machines at once |
+| Page | What you learn |
+|------|----------------|
+| [Simulating Real Users](Simulating-Real-Users) | Virtual users, think time and ramp-up |
+| [Rate Limiting](Rate-Limiting) | Send a fixed or rising number of requests per second |
+| [Traffic Profiles](Traffic-Profiles) | Waves, spikes, daily patterns and recorded traffic |
+| [Finding Server Limits](Finding-Server-Limits) | Let pywrkr search for the highest load your server sustains |
+| [Testing Multiple URLs](Testing-Multiple-URLs) | Test a list of endpoints from a file |
+| [Distributed Testing](Distributed-Testing) | Generate load from several machines |
 
-### Results and CI
+## Build realistic tests
 
-| Page | What you'll learn |
-|------|-------------------|
-| [Output Formats](Output-Formats) | Save results as JSON, CSV, or HTML |
-| [SLO Thresholds for CI](SLO-Thresholds-for-CI) | Absolute pass/fail checks (`p95 < 300ms`) |
-| [Regression Testing](Regression-Testing) | Compare against a baseline, `pywrkr compare`, the GitHub Action |
-| [Python API and pytest](Python-API-and-pytest) | Call pywrkr from Python; performance tests in your pytest suite |
-| [Monitoring Integration](Monitoring-Integration) | Send results to Prometheus or OpenTelemetry, live or at the end |
-| [All CLI Options](All-CLI-Options) | Every flag, subcommand and exit code |
+| Page | What you learn |
+|------|----------------|
+| [Scenarios and Test Data](Scenarios-and-Test-Data) | Log in, reuse a token, check responses, give each user its own data |
+| [Importing HAR and OpenAPI](Importing-HAR-and-OpenAPI) | Create a scenario from a browser recording or an API document |
+| [HTTP/2 and WebSockets](HTTP2-and-WebSockets) | Test HTTP/2 servers and `ws://` or `wss://` endpoints |
 
-## What does pywrkr mean?
+## Use the results
 
-It's short for "Python Worker" — a Python-based HTTP benchmarking tool inspired by [wrk](https://github.com/wg/wrk) and [Apache ab](https://httpd.apache.org/docs/current/programs/ab.html).
+| Page | What you learn |
+|------|----------------|
+| [Output Formats](Output-Formats) | Save results as JSON, CSV or HTML |
+| [SLO Thresholds for CI](SLO-Thresholds-for-CI) | Fail a build when a limit such as `p95 < 300ms` is broken |
+| [Regression Testing](Regression-Testing) | Compare a run with an earlier one, also in GitHub Actions |
+| [Python API and pytest](Python-API-and-pytest) | Run load tests from Python and from your test suite |
+| [Monitoring Integration](Monitoring-Integration) | Send metrics to OpenTelemetry or Prometheus |
+| [All CLI Options](All-CLI-Options) | A short list of every option |
+
+Only test systems that you own or have permission to test.

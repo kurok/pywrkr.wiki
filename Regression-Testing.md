@@ -1,44 +1,36 @@
 # Regression Testing
 
-Absolute limits like `p95 < 300ms` (see [SLO Thresholds for CI](SLO-Thresholds-for-CI)) tend to end up either too loose to catch anything or so tight they fail on noise. Often what you actually want is: **"fail if this PR made things more than 10% slower than before."**
+A fixed limit is often too loose or too tight. A regression check asks a different question: "did this change make things worse than before?"
 
 ## Save a baseline, then compare
 
 ```bash
-# On main: record a known-good run
-pywrkr --save-baseline baseline.json -c 100 -d 30 https://api.example.com/
+# On the main branch: record a good run
+pywrkr https://api.example.com/ -c 100 -d 30 --save-baseline baseline.json
 
-# On a PR: run again and compare
-pywrkr --baseline baseline.json \
-       --fail-on "p95 > +10%" --fail-on "rps < -5%" \
-       -c 100 -d 30 https://api.example.com/
+# On a pull request: run again and compare
+pywrkr https://api.example.com/ -c 100 -d 30 --baseline baseline.json \
+    --fail-on "p95 > +10%" --fail-on "rps < -5%"
 ```
 
-Already have two `--json` files? Compare them directly:
+pywrkr prints a table of the old and new numbers, then one line per rule. The exit code is 3 when a rule fails.
+
+```text
+  [FAIL] p95 > +10%: +255.28% exceeded p95 > +10%
+  [FAIL] rps < -5%: -72.44% exceeded rps < -5%
+
+  REGRESSION: 2 of 2 rule(s) fired
+```
+
+Already have two `--json` files? Compare them without running a test:
 
 ```bash
 pywrkr compare baseline.json current.json --fail-on "p95 > +10%"
 ```
 
-`--baseline` also takes a glob (`'baselines/*.json'`); the matching runs are averaged, which smooths out noise.
-
-A results file from `--url-file` needs per-endpoint comparison instead; see [Testing Multiple URLs](Testing-Multiple-URLs#compare-with-a-baseline).
-
-## Keep the baseline up to date
-
-`--baseline` and `--save-baseline` must be **different files**. With the same file, the run would be compared with itself, so pywrkr refuses it (exit code 64). Save to a new file and move it into place only when the check passes:
-
-```bash
-rm -f new.json
-pywrkr --baseline baseline.json --fail-on "p95 > +10%" --save-baseline new.json \
-       -c 100 -d 30 https://api.example.com/ && mv new.json baseline.json
-```
-
-A bad run never replaces a good baseline. If the run was interrupted, every request failed or a worker crashed, pywrkr leaves the file alone and prints `Baseline not saved to FILE: <reason>`. That is also why the example deletes `new.json` first.
-
 ## Writing `--fail-on` rules
 
-A rule describes when the check should **fail**, and always looks at the **change** from the baseline:
+A rule says when the check **fails**. It looks at the change from the baseline.
 
 | Rule | Fails when |
 |------|-----------|
@@ -46,65 +38,66 @@ A rule describes when the check should **fail**, and always looks at the **chang
 | `rps < -5%` | throughput dropped by more than 5% |
 | `p99 > +50ms` | p99 rose by more than 50 ms |
 | `error_rate > +0.5` | error rate rose by more than 0.5 percentage points |
-| `step:checkout.mean > +20ms` | that scenario step's mean latency rose by more than 20 ms |
+| `step:checkout.mean > +20ms` | that step's average latency rose by more than 20 ms |
 
-With `%` the change is relative; without it, it's in the metric's own unit. Metrics include `rps`, `error_rate`, `avg_latency`, `median_latency`, `max_latency`, any percentile (`p50`…`p99.99`) and `step:<name>.<field>`.
+If a rule cannot be checked, it shows `[UNKNOWN]` and fails. A step name used in `--fail-on` must have no spaces.
 
-**A rule that cannot be checked fails.** If the baseline or the new run has no such metric (a misspelled step name, or `p99.9` with too few requests), the rule shows `[UNKNOWN]` and the exit code is 3.
+## Keep the baseline up to date
 
-If the baseline was recorded with a different load (users, connections, duration, host), pywrkr warns; `--strict-config` makes that an error.
+`--baseline` and `--save-baseline` must be **different files**. With the same file the run would be compared with itself, so pywrkr refuses it (exit code 64). Save to a new file, and replace the old one only when the check passes:
+
+```bash
+rm -f new.json
+pywrkr https://api.example.com/ -c 100 -d 30 \
+    --baseline baseline.json --fail-on "p95 > +10%" --save-baseline new.json \
+    && mv new.json baseline.json
+```
+
+pywrkr does not save a run that was interrupted, where every request failed, or where a worker crashed. It prints `Baseline not saved to FILE: <reason>`. That is why the example deletes `new.json` first.
+
+## Reduce noise
+
+Pass a quoted glob to average several earlier runs:
+
+```bash
+pywrkr compare 'baselines/*.json' current.json --fail-on "p95 > +10%"
+```
+
+pywrkr warns when the two runs used a different load (for example another `-c` or `-d`). Add `--strict-config` to make that fail.
+
+## Several URLs
+
+With `--url-file`, each endpoint is compared on its own. See [Testing Multiple URLs](Testing-Multiple-URLs).
 
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
 | 0 | No regression |
-| 1 | The run failed, the baseline was missing when the run ended, or `--strict-config` found a different load |
-| 2 | An absolute `--threshold` failed (wins if both happen) |
-| 3 | A `--fail-on` rule fired or could not be evaluated |
-| 64 | Wrong command, an invalid baseline file, or a missing or invalid file for `pywrkr compare` |
+| 1 | The run failed, the baseline file was missing, or `--strict-config` found a different load |
+| 2 | A `--threshold` failed (wins over 3) |
+| 3 | A `--fail-on` rule failed or could not be checked |
+| 64 | Wrong command or an invalid file |
 
-With a `--baseline` glob, the very first run has nothing to compare with and exits 1. It still saves its results, so the next run works.
+`pywrkr compare` exits 64, not 1, when a file is missing.
 
-## Output for PRs
+With a glob that matches no file yet, the first run exits 1 but still saves its results.
 
-`--compare-format markdown` (or `--format markdown` on `pywrkr compare`) prints a table ready to paste into a PR comment; `json` gives a machine-readable verdict.
+## In a pull request
 
-## GitHub Action
-
-pywrkr is also a GitHub Action. It runs the test, checks thresholds and/or a baseline, writes the job summary, and keeps **one** PR comment up to date instead of adding a new one per push.
+`--compare-format markdown` (or `--format markdown` with `compare`) prints a table you can paste into a comment. The GitHub Action can post it for you:
 
 ```yaml
-- uses: kurok/pywrkr@v4.0.0
+- uses: kurok/pywrkr@v5.0.0
   with:
     url: http://localhost:8080/
     args: -c 50 -d 30
-    thresholds: |
-      p95 < 500ms
-      error_rate < 1%
     baseline: perf/baseline.json
     fail-on: |
       p95 > +10%
-    comment-pr: true        # needs permissions: pull-requests: write
+    comment-pr: "true"   # needs permission pull-requests: write
 ```
 
-> **Use different files for `baseline`, `save-baseline` and `results-file`.** If `baseline` names one of the other two, or is a glob that matches one, the Action compares the run with itself and always passes. The Action does not refuse this yet ([#439](https://github.com/kurok/pywrkr/issues/439)).
+The `baseline` file must exist, and must not be the same file as `save-baseline` or `results-file`. The action refuses that before it sends any request.
 
-Useful inputs: `version` (pywrkr version to install, default `latest`), `soft-fail` (report without failing), `save-baseline`, `html-report`. Outputs include `passed`, `verdict`, `p95`, `rps` and `error-rate`. Full list: [README — GitHub Action](https://github.com/kurok/pywrkr#github-action).
-
-Prefer wiring it yourself? `pywrkr summary` is what the Action runs:
-
-```bash
-pywrkr -c 50 -d 30 --json results.json http://localhost:8080/
-pywrkr summary results.json --threshold "p95 < 500ms" \
-       --baseline perf/baseline.json --fail-on "p95 > +10%" \
-       --output report.md --github-output "$GITHUB_OUTPUT"
-```
-
-## Tips
-
-- Run the baseline and the PR on the **same kind of machine**, or the comparison measures the machines.
-- Start with generous rules (`+20%`) and tighten once you know how noisy your runs are.
-- Commit or cache the baseline file; refresh it when `main` gets intentionally slower or faster.
-
-Full reference: [README — Regression Testing in CI](https://github.com/kurok/pywrkr#regression-testing-in-ci).
+Full details: [CI reference](https://github.com/kurok/pywrkr/blob/main/docs/ci.md#baselines).

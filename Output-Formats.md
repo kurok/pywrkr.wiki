@@ -1,112 +1,107 @@
 # Output Formats
 
-pywrkr can save results in several formats. This is useful for keeping records, comparing test runs, or feeding data into other tools.
+pywrkr prints results in your terminal. It can also save them to files, for records, comparisons or other tools. The full details are in the [output reference](https://github.com/kurok/pywrkr/blob/main/docs/output.md).
 
 ## Terminal output (default)
 
-Just run pywrkr normally — results are printed to your terminal. No flags needed.
+```bash
+pywrkr http://localhost:8080/ -c 5 -d 2
+```
 
-## JSON
+Look first at these lines:
 
-The most useful format for automation. Contains all data in a structured format.
+```text
+  Total Requests:    889
+  Total Errors:      0
+  Success Rate:      100.00% (889/889)
+  Requests/sec:      440.96
+```
+
+Then look at `Latency Percentiles`. `p95 19.67ms` means that 95% of requests finished within 19.67 ms.
+
+## Watch a run live
 
 ```bash
-pywrkr http://localhost:8080/ -c 50 -d 30 --json results.json
+pip install "pywrkr[tui]"
+pywrkr http://localhost:8080/ -c 4 -d 60 --live
 ```
 
-The file looks like this:
+You get a dashboard with requests, errors, requests per second and latency while the test runs.
 
-```json
-{
-  "schema_version": 1,
-  "pywrkr_version": "4.0.0",
-  "started_at": "2026-12-16T10:15:02+00:00",
-  "duration_sec": 30.05,
-  "connections": 50,
-  "total_requests": 15230,
-  "total_errors": 0,
-  "successful_requests": 15230,
-  "requests_per_sec": 506.82,
-  "transfer_per_sec_bytes": 1200000.0,
-  "total_bytes": 36060000,
-  "latency": {
-    "min": 0.002,
-    "max": 0.45,
-    "mean": 0.098,
-    "median": 0.085,
-    "stdev": 0.052
-  },
-  "percentiles": {
-    "p50": 0.085,
-    "p75": 0.12,
-    "p90": 0.16,
-    "p95": 0.2,
-    "p99": 0.35,
-    "p99.9": 0.41
-  }
-}
-```
-
-The real file has more fields: `status_codes`, `error_types`, `http_versions`, `rps_per_second` (completed requests in each second), `crashed_workers`, `export_errors`, `interrupted`, the run's `config`, and — depending on the mode — `step_stats` (scenarios), `thresholds`, `websocket`, or `extract_failures` / `template_errors`. `schema_version` changes only when the format does.
-
-All latency values are in **seconds** in JSON output. `p99.9` is there only for runs with at least 1,000 latency samples, and `p99.99` only with at least 10,000.
-
-**Secrets in URLs.** Reports hide the values of query parameters and any `user:password@`, so `?token=abc` is saved as `?token=<redacted>`. A secret in the path itself (`/key/SECRET`) is **not** hidden.
-
-### Compare test runs with JSON
-
-Run the same test twice and compare:
+## See more detail
 
 ```bash
-# Before your code change
-pywrkr http://localhost:8080/ -c 50 -d 30 --json before.json
+# Also print a line for each failed assertion (scenario runs)
+pywrkr http://localhost:8080/ --scenario scenario.json -u 1 -d 10 -v 2
 
-# After your code change
-pywrkr http://localhost:8080/ -c 50 -d 30 --json after.json
-
-# Side-by-side comparison, failing if p95 got more than 10% worse
-pywrkr compare before.json after.json --fail-on "p95 > +10%"
+# Print every request (short runs only)
+pywrkr http://localhost:8080/ -c 1 -n 10 -v 4
 ```
 
-See [Regression Testing](Regression-Testing) for baselines and CI gates.
-
-## CSV
-
-Good for opening in spreadsheets (Excel, Google Sheets).
-
-```bash
-pywrkr http://localhost:8080/ -c 50 -d 30 -e results.csv
-```
-
-The CSV contains the percentile table — easy to graph in any spreadsheet tool.
-
-## HTML table
-
-Generates a simple HTML table with the results, printed to the terminal. You can redirect it to a file:
-
-```bash
-pywrkr http://localhost:8080/ -c 50 -d 30 -w > report.html
-```
+These lines go to stderr.
 
 ## HTML report with charts
-
-Generate an HTML report with charts and detailed breakdowns:
 
 ```bash
 pywrkr http://localhost:8080/ -c 50 -d 30 --html-report report.html
 ```
 
-Open `report.html` in a browser to see latency distributions, throughput timelines and percentile charts. Hover over a bar or point for its value. The report is one file with no external scripts, so it also opens offline or from a CI artifact.
+Open `report.html` in a browser. It shows latency and throughput charts, status codes and errors. It is a single file that also works offline, so you can attach it to a CI build or send it to a colleague.
 
-## Combine formats
+## JSON
 
-You can use multiple output formats at once:
+Use JSON when a script or a later comparison needs the numbers.
 
 ```bash
-# Terminal + JSON + CSV all at once
-pywrkr http://localhost:8080/ -c 50 -d 30 \
-    --json results.json \
-    -e results.csv
+pywrkr http://localhost:8080/ -c 50 -d 30 --json results.json
 ```
 
-Results always print to the terminal. The flags just add extra output files. The directory for a file must exist, or pywrkr refuses to start (exit code 64).
+```bash
+# Read two values with jq
+jq '.requests_per_sec, .percentiles.p95' results.json
+```
+
+Times in the file are in **seconds**. `0.019` means 19 ms. See the [key reference](https://github.com/kurok/pywrkr/blob/main/docs/output.md#json-output) for every field.
+
+### Compare two runs
+
+```bash
+pywrkr http://localhost:8080/ -c 50 -d 30 --json before.json
+# change your code, restart the server
+pywrkr http://localhost:8080/ -c 50 -d 30 --json after.json
+pywrkr compare before.json after.json --fail-on "p95 > +10%"
+```
+
+The last command fails if p95 got more than 10% worse. See [Regression Testing](Regression-Testing).
+
+## CSV
+
+```bash
+pywrkr http://localhost:8080/ -c 50 -d 30 -e results.csv
+```
+
+The file holds one latency value for each percentile from 1 to 100, in milliseconds. It opens in any spreadsheet.
+
+## Plain HTML table
+
+```bash
+pywrkr http://localhost:8080/ -c 50 -d 30 -w
+```
+
+This prints a simple table after the normal report. For a report file, use `--html-report` instead.
+
+## Several formats at once
+
+```bash
+pywrkr http://localhost:8080/ -c 50 -d 30 --json results.json -e results.csv --html-report report.html
+```
+
+The folder for each file must already exist.
+
+## Secrets in URLs
+
+Reports hide query values and `user:password@`. `?token=abc` is saved as `?token=<redacted>`. A secret in the **path** (`/key/SECRET`) is not hidden.
+
+## Compressed responses
+
+`Total Transfer` counts the body **after** decompression. If your server uses gzip, the report adds a `Wire Body` line with the compressed size.
