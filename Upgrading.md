@@ -6,6 +6,67 @@ What to check when you move to a new major version. The full list is in the [cha
 pip install --upgrade pywrkr
 ```
 
+## From 6.0 to 7.0
+
+7.0 is a second correctness release. Many mistakes that a run ignored now stop it with exit code 64, and some gates that passed by accident now fail.
+
+### Command line
+
+- An option that the chosen mode does not use is refused: `--port` or `--expect-workers` without `--master`, any option except `--worker-secret` next to `--worker`, `-v` with a `ws://` target, `--live` with `--master`.
+- `--max-p95 inf` and `--max-error-rate inf` are refused. Use a large number.
+- `--port` must be from 1 to 65535, so `--master --port 0` is refused.
+- `--csv` and `--html-report` must not name the `--baseline`, `--save-baseline` or `--json` file, or each other.
+- Headers such as `X-JWT` and `X-Pass` count as credentials, so `https://` needs `--ssl-verify`. `Idempotency-Key` and `X-Cache-Key` do not count any more.
+- A method or header name that HTTP cannot send, such as `-H 'a b: x'`, is refused.
+- A plain `-c` run keeps the server's cookies also when the target is an IP address. Add `--no-session-cookies` for the old behaviour.
+- With `--http2` and `-u`, `-c` limits the requests in flight. Raise `-c` if you have more users than that.
+
+### Scenario and data files
+
+- An unknown key is refused, and so is `send`, `hold` or `expect_message_contains` in a step without `ws`. For notes use `description` or a key that starts with `_`.
+- `--timeout` limits a whole `ws:` step (handshake, send and wait for the message), but not its `hold`.
+- A `ws:` step fails when the server closes the socket during `hold`. Use a shorter `hold`.
+- A CSV file with a quote that is not closed, or with text after a closing quote, is refused.
+- A distributed run with too few rows for a `unique` data set is refused.
+- `openapi-import` refuses a spec whose YAML aliases expand to more than 4 MiB, or whose request examples are larger than 32 MiB in total.
+- Import HAR recordings again: the recorded pauses were on the wrong step.
+
+### CI gates and baselines
+
+- `==` in a threshold compares the exact value, without a tolerance.
+- A failed `extract` rule counts as an error of its step, so `step:<name> error_rate` can fail.
+- `--fail-on-rate` now also checks short distributed `-n` runs and short bursts in a traffic profile.
+- A run with `--rate` and `-d` lasts the full `-d`, so a very short run reports a lower `rps`.
+- `--ws-expect-reply` runs against slow or silent servers can report a higher error rate.
+- `--verify-length` compares with the first response of the whole run, or of the same step in a scenario, so its count can change.
+- `--strict-config` compares more settings, such as `ramp_up`, `think_time` and `http2`. It ignores `-t`.
+- `pywrkr summary` refuses malformed result files. It exits 4 for a `--save-baseline` file whose run had a failed metrics export.
+- Save new baselines if you compare p99.9, `wss:` steps or runs of only a few requests per second. Their numbers can differ from 6.0.
+
+### GitHub Action
+
+- `fail-on` without a `baseline` is refused. Leave out the rules when there is no baseline yet.
+- A quoting error in `args` stops the step, and an empty quoted value is passed to pywrkr.
+- A run that wrote no results fails the step, also with `soft-fail`.
+- All report, result and baseline files must be different.
+
+### Python and pytest
+
+- `run()` and `arun()` raise `ValueError` for combinations that the command line refuses: `users` with `num_requests` or with `duration=None`, or `rate_ramp`, `fail_on_rate` or `traffic_profile` without `rate`.
+- `timeout_sec=None` is refused. Give a number of seconds.
+- `Result.exit_code` is 1 when the run misses the `fail_on_rate` floor.
+- `--pywrkr-json` file names end with a short hash. Update a CI job that uses a fixed name.
+
+### Distributed runs and infrastructure
+
+- Upgrade the master and all workers together, so that all nodes count in the same way. If that is not possible, upgrade the workers first.
+- Workers with `--rate` take turns. A very short run at a low rate sends fewer requests, and some workers may send none.
+- Remove `confirm_production` from the `terraform.tfvars` of the multi-region stack.
+- Both Terraform stacks refuse a negative `rate`. Use 0 for no limit.
+- The multi-region pipeline refuses more than 4 workers per region, and a CPU and memory pair that Fargate does not have.
+
+The [changelog](https://github.com/kurok/pywrkr/blob/main/CHANGELOG.md) lists the smaller changes.
+
 ## From 5.0 to 6.0
 
 6.0 is a correctness release. Settings that pywrkr silently ignored now work, or stop the run with exit code 64.
@@ -100,4 +161,4 @@ Credentials can come from `PYWRKR_BASIC_AUTH`, `PYWRKR_COOKIE`, `PYWRKR_HEADERS`
 
 ## GitHub Action
 
-The Action version and the pywrkr version are separate. `uses: kurok/pywrkr@v6.0.0` picks the Action. Its `version` input picks the pywrkr release to install (default: `latest`). An older Action tag can still install the newest pywrkr, so update the tag and check both.
+The Action version and the pywrkr version are separate. `uses: kurok/pywrkr@v7.0.0` picks the Action. Its `version` input picks the pywrkr release to install (default: `latest`). An older Action tag can still install the newest pywrkr, so update the tag and check both.

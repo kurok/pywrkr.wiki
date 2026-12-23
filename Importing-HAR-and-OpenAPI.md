@@ -30,7 +30,7 @@ pywrkr --url-file urls.txt -c 50 -d 30
 | `--include REGEX` / `--exclude REGEX` | Keep or drop matching URLs, for example analytics |
 | `--include-static` | Keep CSS, JavaScript and images (dropped by default) |
 | `--preserve-headers` | Keep the recorded headers (default: only `Content-Type`) |
-| `--assert-status` | Check each recorded status |
+| `--assert-status` | Check each recorded status, but not a 304 or 206 whose request header is not in the file |
 | `--no-think-time` | No pauses from the recording. The run then uses `--think-time` (1 second by default) |
 
 Chrome recordings of HTTP/2 sites contain headers such as `:authority`. pywrkr always leaves them out.
@@ -55,14 +55,14 @@ pywrkr openapi-import openapi.json --method GET --method POST -o scenario.json
 pywrkr prints what you still need to fill in:
 
 ```text
-Needs input -- 2 value(s) the spec did not supply. Each is a ${placeholder}; bind them with --data or an earlier extract step:
+Needs input -- 2 value(s) the spec did not supply. Each is a ${placeholder}; set it with an earlier `extract` step, or change it to `${set.column}` and add a data set with --data:
   - listWidgets: query `cursor` -- required, and the spec gives no example/default/enum
   - getWidget: path `widgetId` -- required, and the spec gives no example/default/enum
 ```
 
 Before you run the file:
 
-1. Fill the `${...}` values, for example with an [extract step or a data file](Scenarios-and-Test-Data).
+1. Fill the `${...}` values with an [extract step](Scenarios-and-Test-Data). To use a data file, change the name to `${set.column}` first.
 2. Check the request bodies. Values like `"string"` are stand-ins.
 
 Then:

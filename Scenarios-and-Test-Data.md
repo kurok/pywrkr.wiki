@@ -45,7 +45,7 @@ Things that often surprise people:
 
 - Each user waits about **1 second after every step** unless you say otherwise. Use `--think-time 0` for no waiting, or `think_time: 0` in the file.
 - Only the host and port of the URL are used. If your API lives under `/v1`, write `/v1/...` in each `path`.
-- A misspelled key is ignored without a warning.
+- An unknown or misspelled key is refused with exit code 64. For a note, use `description` or a key that starts with `_`.
 - An answer of 404 or 500 is an error, unless the step expects it with `assert_status`.
 - For an `https` target with an `Authorization` header, add `--ssl-verify`.
 
@@ -56,7 +56,7 @@ An `extract` rule names one source:
 | Source | Example | Takes |
 |--------|---------|-------|
 | `json` | `$.data.items[0].id` | A value from the JSON body |
-| `header` | `X-Session-Id` | A response header (match the server's capitalisation) |
+| `header` | `X-Session-Id` | A response header (upper and lower case do not matter) |
 | `regex` | `name="csrf" value="([^"]+)"` | The first group of a match in the body |
 
 Use the value as `${name}` in a later step's path, headers or body. Each user has its own values, cleared at the start of every loop.

@@ -47,6 +47,8 @@ pywrkr http://target.example.com:8080/ --master --expect-workers 3 -c 100 -d 30
 pywrkr --worker master-host:9220
 ```
 
+A worker gets all test settings from the master. Any other option than `--worker-secret` is refused.
+
 Open port 9220 on the master for the workers. Each worker must reach the target itself.
 
 The secret only proves who is who. It does not encrypt. Passwords and headers cross the network in clear text, so use a private network or a tunnel (SSH, WireGuard).
@@ -86,4 +88,4 @@ A traffic profile with fixed numbers (`step` levels or a CSV of rates) also runs
 - Install the same pywrkr version everywhere. With a secret, a 5.0 node and an older node refuse each other, so upgrade the master and all workers together.
 - Use `--port 5555` on the master and `--worker master-host:5555` to change the port.
 - A plain `ws://` target cannot run distributed. A scenario with `ws:` steps can.
-- For live metrics, see [Monitoring Integration](Monitoring-Integration).
+- `--live` does not work with `--master`. For live metrics, use `--export-interval`; see [Monitoring Integration](Monitoring-Integration).

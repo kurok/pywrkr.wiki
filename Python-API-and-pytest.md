@@ -83,6 +83,6 @@ Good to know:
 - A test with the `pywrkr` mark fails on a broken threshold, or when every request fails.
 - `pywrkr_bench` never fails a test by itself, so add your own `assert`.
 - You cannot run benchmarks in parallel with pytest-xdist.
-- `--pywrkr-json perf/` saves one JSON file per test. Compare them with [`pywrkr compare`](Regression-Testing).
+- `--pywrkr-json perf/` saves one JSON file per test. Each file name ends with a short hash that is the same in every run. Compare them with [`pywrkr compare`](Regression-Testing).
 
 Full reference: [Python API and pytest](https://github.com/kurok/pywrkr/blob/main/docs/python-api.md).

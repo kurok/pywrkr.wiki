@@ -71,7 +71,8 @@ Useful options:
 | `--ws-expect-reply` | Wait for a reply to each message. |
 | `--ws-subprotocol NAME` | Offer a subprotocol. |
 | `--ws-ping-interval 20` | Send pings on idle sockets. |
-| `--ws-reconnect` | Reopen sockets that close. A server that closes at once causes a tight loop. |
+| `--ws-reconnect` | Reopen sockets that close, after a pause of `--ws-reconnect-delay` (1 second by default). |
+| `--no-session-cookies` | Ignore cookies that the server sets. By default each socket keeps its own and sends them again when it reconnects. |
 | `-H "Name: value"` | Header for the handshake. |
 
 `-A` and `-H` are sent with the WebSocket handshake.
@@ -84,7 +85,7 @@ If something goes wrong:
 | `ws_handshake_401` or `403` | Authentication is missing or wrong. |
 | `ws_handshake_302` | The URL redirects. Use the final URL, or add `--follow-redirects`. |
 | `ws_reply_timeout` | No reply in time. Raise `--ws-reply-timeout`. |
-| `ws_closed_by_peer` | The server closed the socket. |
+| `ws_closed_by_peer` | The server closed the socket. A `ws:` step in a scenario also fails with it when the server closes during `hold` or before the expected message. |
 
 If no socket can be opened, pywrkr exits 1.
 

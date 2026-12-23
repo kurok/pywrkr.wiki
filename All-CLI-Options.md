@@ -13,7 +13,7 @@ pywrkr URL [options]
 | `-c`, `--connections` | Concurrent connections (default 10) |
 | `-d`, `--duration` | Test length in seconds (default 10) |
 | `-n`, `--num-requests` | Send exactly this many requests instead of using `-d` |
-| `-t`, `--threads` | Worker groups (default 4) |
+| `-t`, `--threads` | No effect; accepted so that wrk-style commands work |
 | `--timeout` | Seconds per request (default 30) |
 | `-u`, `--users` | Simulate this many virtual users; needs `-d` |
 | `--ramp-up` | Seconds to start all users (default 0) |
@@ -59,7 +59,7 @@ pywrkr URL [options]
 | `--http2` | Use HTTP/2 (needs the `http2` extra) |
 | `--follow-redirects` | Follow 3xx answers (default off) |
 | `--no-read-body` | Do not read the response body |
-| `-l`, `--verify-length` | Check that all responses have the same length |
+| `-l`, `--verify-length` | Count responses whose length differs from the first one (in a scenario: the first one of the same step) |
 | `--ssl-verify` | Check server certificates (default off) |
 | `--ca-bundle` | Check certificates with this CA file |
 | `--allow-insecure-credentials` | Lab only: send credentials without certificate checks |
@@ -80,9 +80,9 @@ pywrkr URL [options]
 | `-e`, `--csv` | Save percentiles as CSV |
 | `-w`, `--html` | Print an HTML table |
 | `--html-report` | Save an HTML report with charts |
-| `--live` | Live dashboard (needs the `tui` extra; not for `ws://` targets) |
+| `--live` | Live dashboard (needs the `tui` extra; not for `ws://` targets or `--master`) |
 | `--latency-breakdown` | Time per phase |
-| `-v`, `--verbosity` | 0 to 4; 3 and 4 log each request |
+| `-v`, `--verbosity` | 0 to 4; 3 and 4 log each request (not for `ws://` targets) |
 
 ## Pass or fail
 
@@ -90,7 +90,7 @@ pywrkr URL [options]
 |--------|--------------|
 | `--threshold`, `--th` | Rule such as `'p95 < 300ms'`; exit 2 when broken |
 | `--baseline` | Compare with earlier results |
-| `--save-baseline` | Save this run as a future baseline |
+| `--save-baseline` | Save this run as a future baseline; not saved when the run failed or an output file could not be written |
 | `--fail-on` | Rule on the change, such as `'p95 > +10%'`; exit 3 |
 | `--strict-config` | Fail when the baseline used a different load |
 | `--compare-format` | `table`, `markdown` or `json` |

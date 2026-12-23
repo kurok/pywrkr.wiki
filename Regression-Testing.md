@@ -44,7 +44,7 @@ If a rule cannot be checked, it shows `[UNKNOWN]` and fails. A step name may con
 
 ## Keep the baseline up to date
 
-`--baseline` and `--save-baseline` must be **different files**. With the same file the run would be compared with itself, so pywrkr refuses it (exit code 64). Save to a new file, and replace the old one only when the check passes:
+`--baseline` and `--save-baseline` must be **different files**. With the same file the run would be compared with itself, so pywrkr refuses it (exit code 64). The `--json`, `--csv` and `--html-report` files must be different too. Save to a new file, and replace the old one only when the check passes:
 
 ```bash
 rm -f new.json
@@ -53,7 +53,7 @@ pywrkr https://api.example.com/ -c 100 -d 30 \
     && mv new.json baseline.json
 ```
 
-pywrkr does not save a run that was interrupted, where every request failed, or where a worker crashed. It prints `Baseline not saved to FILE: <reason>`. That is why the example deletes `new.json` first.
+pywrkr does not save a run that was interrupted, where every request failed, where a worker crashed, or where an output file such as `--json` could not be written. In a distributed run, missing workers also stop the save, unless you use `--allow-partial`. It prints `Baseline not saved to FILE: <reason>`. That is why the example deletes `new.json` first.
 
 ## Reduce noise
 
@@ -88,7 +88,7 @@ With a glob that matches no file yet, the first run exits 1 but still saves its 
 `--compare-format markdown` (or `--format markdown` with `compare`) prints a table you can paste into a comment. The GitHub Action can post it for you:
 
 ```yaml
-- uses: kurok/pywrkr@v6.0.0
+- uses: kurok/pywrkr@v7.0.0
   with:
     url: http://localhost:8080/
     args: -c 50 -d 30
@@ -98,6 +98,6 @@ With a glob that matches no file yet, the first run exits 1 but still saves its 
     comment-pr: "true"   # needs permission pull-requests: write
 ```
 
-The `baseline` file must exist, and must not be the same file as `save-baseline` or `results-file`. The action refuses that before it sends any request.
+The `baseline` file must exist, and must not be a file that the run writes, such as `save-baseline` or `results-file`. The action refuses the same file before it sends any request. `fail-on` rules need a `baseline`.
 
 Full details: [CI reference](https://github.com/kurok/pywrkr/blob/main/docs/ci.md#baselines).

@@ -60,6 +60,8 @@ pywrkr --url-file urls.txt -c 50 -d 30 --save-baseline baseline.json
 pywrkr --url-file urls.txt -c 50 -d 30 --baseline baseline.json --fail-on "p95 > +10%"
 ```
 
+The baseline is not saved when the run was interrupted, when a URL failed, or when an output file such as `--json` could not be written.
+
 The rules for matching URLs are in [baselines with --url-file](https://github.com/kurok/pywrkr/blob/main/docs/ci.md#baselines-with---url-file).
 
 ## Tips

@@ -38,6 +38,7 @@ pywrkr http://localhost:8080/ -c 50 -d 1800 --prom-remote-write http://pushgatew
 
 - pywrkr sends a snapshot every 10 seconds, labelled `export="interval"`.
 - Request and error totals keep growing. Latency and requests per second describe the last 10 seconds only.
+- Snapshots also carry `pywrkr_active_users` (runs with `-u`) and `pywrkr_target_rate` (runs with `--rate`).
 - If you press Ctrl-C, the last numbers are still sent.
 
 At the end you see a line like this:

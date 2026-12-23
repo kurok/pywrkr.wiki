@@ -44,7 +44,7 @@ After the run you see one line per rule:
 | `rps` | Requests per second |
 | `total_requests`, `total_errors` | Counts |
 
-Write time with a unit: `ms`, `s` or `us`. A number with no unit means seconds. Operators are `<`, `<=`, `>`, `>=`, and `==` (counts and `error_rate` only). The full list is in the [CI reference](https://github.com/kurok/pywrkr/blob/main/docs/ci.md).
+Write time with a unit: `ms`, `s` or `us`. A number with no unit means seconds. Operators are `<`, `<=`, `>`, `>=`, and `==` (counts and `error_rate` only). `==` compares the exact value, so use it for a value such as `error_rate == 0%`. The full list is in the [CI reference](https://github.com/kurok/pywrkr/blob/main/docs/ci.md).
 
 If pywrkr could not measure a metric, the rule fails and shows `not measured`.
 
@@ -82,7 +82,7 @@ Do not check only for code 2. A run against a server that is down exits 1. All c
 pywrkr is also a GitHub Action. It writes a job summary and can comment on the pull request.
 
 ```yaml
-- uses: kurok/pywrkr@v6.0.0
+- uses: kurok/pywrkr@v7.0.0
   with:
     url: http://localhost:8080/
     args: -c 50 -d 60

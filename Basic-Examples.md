@@ -45,6 +45,8 @@ pywrkr http://localhost:8080/ -C "session=abc123" -C "lang=en"
 
 `-A` needs a `:`. For an empty password write `-A admin:`.
 
+Each connection also keeps the cookies that the server sets. Add `--no-session-cookies` to ignore them.
+
 ### Keep secrets off the command line
 
 Other users on the same machine can see command-line arguments. Put real passwords and tokens in a file or an environment variable.

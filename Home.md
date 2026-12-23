@@ -6,7 +6,7 @@ pywrkr tests how your website or API behaves under load. It sends many requests 
 - how long the responses took
 - how many requests failed
 
-These pages are step-by-step guides for **pywrkr 5.0**. For every option and every detail, see the [reference documentation](https://github.com/kurok/pywrkr/blob/main/docs/README.md).
+These pages are step-by-step guides for **pywrkr 7.0**. For every option and every detail, see the [reference documentation](https://github.com/kurok/pywrkr/blob/main/docs/README.md).
 
 New here? Start with [Installation](Installation), then [Your First Test](Your-First-Test). Coming from an older version? Read [Upgrading](Upgrading) first.
 
